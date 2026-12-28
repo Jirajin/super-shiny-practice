@@ -249,7 +249,7 @@ const start = (t = "Start") => `<span class="go">${ic("play")}${t}</span>`;
 const V = {
   boot: () => `<div class="boot"><div>${badge(4)}</div></div>`,
   sign: (s) => { const a = (l, c, x, y, w) => `<svg viewBox="-51 -51 102 102" style="left:${x}%;top:${y}%;width:${w}%" aria-hidden="true"><path d="${SHP[l]}" fill="${c}"/></svg>`; return `<form class="v s-sign" data-form="sign"><div class="art">${a(5, U, -13, -14, 68)}${a(4, R, 44, 20, 72)}${a(3, G, 4, 55, 40)}</div><h1 style="font-size:50px;letter-spacing:-.05em;line-height:.95;margin:6px 4px">Super Shiny Practice</h1><input class="inp" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="WhatsApp number" aria-label="WhatsApp number" value="${esc(s.phone ?? "")}"><input class="inp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="6-digit code" aria-label="6-digit code"><button class="btn" data-m="card">Sign in</button><p class="less">Use the number you enrolled with, and the code we send there once your payment is checked. <a href="/privacy/" style="color:inherit">Privacy</a></p></form>`; },
-  setup: (s) => { const f = s.f, O = (k, v, t, x = "") => bt(k + v, `${f[k] == v ? "u" : "d"} pickb`, `${t}${x ? `<p style="font-size:15px;font-weight:500">${x}</p>` : ""}`, `data-f="${k}${v}" data-pickf="${k}:${v}" aria-pressed="${f[k] == v}"`), biz = f.hsc == "business" && f.paper == "FBS"; return `<form class="v s-setup" data-form="setup"><h2 style="font-size:28px;margin:0 4px">Which paper first?</h2><div class="two">${O("paper", "FBS", "BUP FBS")}${O("paper", "BBA", "BBA General")}</div><h2 style="font-size:28px;margin:10px 4px 0">Your HSC group?</h2><div class="two">${O("hsc", "science", "Science")}${O("hsc", "humanities", "Humanities")}</div>${O("hsc", "business", "Business studies")}<p class="mu" style="font-size:15px;padding:0 4px">${biz ? "With business studies, the FBS paper gives you business subjects instead of maths. This website does not have those, so start with English." : "You can switch papers at any time."}</p><h2 style="font-size:28px;margin:10px 4px 0">Name on the ranking</h2><input class="inp" name="nick" maxlength="16" autocomplete="off" placeholder="A nickname" aria-label="Nickname" value="${esc(f.nick)}"><p class="mu" style="font-size:15px;padding:0 4px">Other students see this. Don't use your real name.</p><div class="grow"></div><button class="btn" data-m="card" ${f.hsc && f.nick.trim().length > 1 ? "" : "disabled"}>${me.nick ? "Save" : "Start practising"}</button>${me.nick ? `<div class="two"><button type="button" class="btn q" data-go="me">Back</button><button type="button" class="btn q" data-act="out">Sign out</button></div>` : ""}</form>`; },
+  setup: (s) => { const f = s.f, O = (k, v, t, x = "") => bt(k + v, `${f[k] == v ? "u" : "d"} pickb`, `${t}${x ? `<p style="font-size:15px;font-weight:500">${x}</p>` : ""}`, `data-f="${k}${v}" data-pickf="${k}:${v}" aria-pressed="${f[k] == v}"`); return `<form class="v s-setup" data-form="setup"><h2 style="font-size:28px;margin:0 4px">Which paper first?</h2><div class="two">${O("paper", "FBS", "BUP FBS")}${O("paper", "BBA", "BBA General")}</div><p class="mu" style="font-size:15px;padding:0 4px">You can switch papers at any time.</p><h2 style="font-size:28px;margin:10px 4px 0">Name on the ranking</h2><input class="inp" name="nick" maxlength="16" autocomplete="off" placeholder="A nickname" aria-label="Nickname" value="${esc(f.nick)}"><p class="mu" style="font-size:15px;padding:0 4px">Other students see this. Don't use your real name.</p><div class="grow"></div><button class="btn" data-m="card" ${f.nick.trim().length > 1 ? "" : "disabled"}>${me.nick ? "Save" : "Start practising"}</button>${me.nick ? `<div class="two"><button type="button" class="btn q" data-go="me">Back</button><button type="button" class="btn q" data-act="out">Sign out</button></div>` : ""}</form>`; },
   today: (s) => {
     const [a, b, c] = goals(), d = left(), [h, p, act] = todo();
     return `<div class="v n s-today">${hud(s)}${bt("exam", "r", `<span class="big" style="--f:70px">${d > 0 ? few(d, "day") : d ? "Done" : "Today"}</span><span class="s" style="margin-top:10px">${d > 0 ? "until BUP, Saturday 23 January" : d ? "BUP was on 23 January" : "BUP exam day. Good luck."}</span>`, `data-go="mocks"`)}${bt("card", "u", `<h2>${esc(cap(h))}</h2><p style="margin-top:8px">${p}</p>${start(act == "open" ? "Carry on" : "Start")}`, `data-act="${act}" style="flex:1"`)}<div class="two">${bl("day", "g", `<span class="big" style="--f:52px">${fmt(a[1])}</span><span class="s" style="margin:4px 0 14px">${a[1] >= 20 ? "questions today, goal done" : "of 20 questions today"}</span>${track(a[1] / 20)}`)}<div class="col">${[b, c].map(([t, v, n], i) => bl("goal" + i, "d", `<span style="font-weight:600;font-size:15px;line-height:1.2;margin-bottom:9px">${t}</span>${track(v / n, "var(--g)")}`, `style="padding:13px 16px;border-radius:22px;justify-content:center"`)).join("")}</div></div>${bl("days", "d", `<span style="font-weight:600">${me.streak ? `${few(me.streak, "day")} in a row` : "Practise to start a run"}</span><div class="dots" style="width:128px;margin:0">${me.week.map((x) => `<b class="${x.n ? "" : "o"}"></b>`).join("")}</div>`, `style="flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;border-radius:22px"`)}</div>${nav("today")}`;
@@ -353,19 +353,19 @@ function trail() { $("#say").classList.remove("on"); if (BACK[scr] && !(scr == "
 addEventListener("popstate", () => { if (inRoom() && M.demo) { quit(); show("mocks", 560); } else if (inRoom()) { history.pushState({ in: 1 }, ""); if (scr != "mmap") show("mmap", 420); } else if (scr == "play") close(); else if (BACK[scr] && !(scr == "setup" && !me.nick)) show(BACK[scr]); else if (scr == "today") history.back(); });
 function go(to) {
   if (to == scr) return; if (scr == "play") return close();
-  if (to == "build" && scr == "practice") Object.assign(st, { subj: !me.can.m || (me.can.e && me.hsc == "business" && st.paper == "FBS") ? "e" : me.can.e ? "b" : "m", topics: [], level: "mixed", n: 10 });
+  if (to == "build" && scr == "practice") Object.assign(st, { subj: !me.can.m ? "e" : me.can.e ? "b" : "m", topics: [], level: "mixed", n: 10 });
   show(to); if (to == "today" || to == "ranks") refresh();
 }
-function details() { st.f = { paper: me.paper, hsc: me.hsc, nick: me.nick ?? "" }; show("setup"); }
-const enter = () => (me.nick && me.hsc ? show("today", scr == "boot" ? 0 : 560) : (st.f = { paper: me.applying == "BUP BBA General" ? "BBA" : me.paper, hsc: me.hsc, nick: me.nick ?? "" }, show("setup")));
+function details() { st.f = { paper: me.paper, nick: me.nick ?? "" }; show("setup"); }
+const enter = () => (me.nick ? show("today", scr == "boot" ? 0 : 560) : (st.f = { paper: me.applying == "BUP BBA General" ? "BBA" : me.paper, nick: me.nick ?? "" }, show("setup")));
 
 live.addEventListener("submit", (e) => {
   e.preventDefault(); const f = e.target, b = $(".btn", f), val = (n) => f.elements[n].value; document.activeElement?.blur();
   if (f.dataset.form == "sign") wait(b, async () => { st.phone = val("phone"); const r = await call("in", { phone: val("phone"), code: val("code") }); token = r.token; keep.set("token", token); take(r.me); st.paper = me.paper; thump(150, 60, .3, .2); enter(); });
-  else wait(b, async () => { take(await call("setup", { paper: st.f.paper, hsc: st.f.hsc, nick: val("nick") })); st.paper = me.paper; thump(150, 60, .3, .2); show("today", 560); });
+  else wait(b, async () => { take(await call("setup", { paper: st.f.paper, nick: val("nick") })); st.paper = me.paper; thump(150, 60, .3, .2); show("today", 560); });
 });
 live.addEventListener("input", (e) => {
-  if (e.target.name == "nick") { st.f.nick = e.target.value; $(".btn", live.lastElementChild).disabled = !(st.f.hsc && st.f.nick.trim().length > 1); return; }
+  if (e.target.name == "nick") { st.f.nick = e.target.value; $(".btn", live.lastElementChild).disabled = !(st.f.nick.trim().length > 1); return; }
   if (!e.target.matches(".num")) return; const v = e.target.value.replace(/[০-৯]/g, (d) => d.charCodeAt(0) - 0x9e6).replace(/\D/g, ""); e.target.value = v; st.n = v === "" ? 0 : Math.max(1, +v); const h = live.lastElementChild;
   $$(".qk button", h).forEach((b) => b.classList.toggle("on", b.dataset.set == "n:" + st.n)); $("[data-mix]", h).innerHTML = mixBar(st); $("[data-less]", h).textContent = lessText(st); const b = $('[data-act="build"]', h); b.disabled = !st.n;
 });
@@ -404,7 +404,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && to
 /* The mock room. Black, grey and white, no sound, no points. The rules are kept by the server: this file only shows them and reports what it sees. */
 Object.assign(WORDS, { no_mock: "This mock is not here.", mock_early: "This mock is not open yet.", mock_demo: "Do the demo mock first.", mock_late: "The doors have closed for this mock.", mock_over: "This mock is over.", other_device: "This mock is open on your other phone. Go on there, or sign out there first.", no_results: "The results are not out yet." });
 Object.assign(BACK, { mrules: "mocks", mdone: "mocks", mres: "mocks", mdemo: "mocks", mdemoend: "mocks", mrep: "mres", mall: "mres", mq: "mall" });
-const ROOM = ["mock", "mmap", "mend"], SECS = { english: "English", gk: "General knowledge", maths: "Maths and analytical", business: "Business" };
+const ROOM = ["mock", "mmap", "mend"], SECS = { english: "English", gk: "General knowledge", maths: "Maths and analytical" };
 let M = null, cover = null, away = null, fsAt = 0, link = Promise.resolve();
 const inRoom = () => !!M && ROOM.includes(scr);
 /* the server's clock, so a phone with the wrong time still opens the mock at the right moment */
@@ -458,7 +458,7 @@ V.mres = (s) => {
 
 /* ---- the report ----
    One screen, one finding, one picture. Every headline is written from this student's own numbers. */
-const nameOf = (k) => NAME[k] ?? { ...SECS, gk: "GK", business: "business", english: "English" }[k] ?? k, secName = { english: "English", gk: "GK", maths: "Maths", business: "Business" }, marks = (n) => `${num1(n)} mark${n == 1 ? "" : "s"}`, inMin = (ms) => { const s = Math.round(ms / 1000), m = Math.floor(s / 60); return m ? `${m} min${s % 60 ? ` ${s % 60} s` : ""}` : `${s} s`; };
+const nameOf = (k) => NAME[k] ?? { ...SECS, gk: "GK", english: "English" }[k] ?? k, secName = { english: "English", gk: "GK", maths: "Maths" }, marks = (n) => `${num1(n)} mark${n == 1 ? "" : "s"}`, inMin = (ms) => { const s = Math.round(ms / 1000), m = Math.floor(s / 60); return m ? `${m} min${s % 60 ? ` ${s % 60} s` : ""}` : `${s} s`; };
 const row_ = (name, v, right, c, note = "") => `<div class="hb"><span>${name}${note ? `<small>${note}</small>` : ""}</span><b>${right}</b><div class="track"><b style="transform:scaleX(${Math.max(.015, Math.min(1, v))});background:${c}"></b></div></div>`;
 function pages(R) {
   const P = [], S = R.mine.sections ?? {}, q = R.qs, had = R.all.filter((m) => m.total != null), at_ = had.findIndex((m) => m.id == R.id), old = had[at_ - 1], up = old && R.mine.total - old.total;
@@ -577,9 +577,8 @@ const DEMO = {
   english: [["What is the opposite of \"early\"?", ["soon", "late", "first", "quick"], 1], ["She has lived here ___ 2019.", ["for", "by", "since", "from"], 2], ["Which sentence is correct?", ["He does not like tea.", "He do not like tea.", "He does not likes tea.", "He not like tea."], 0], ["What does \"once in a blue moon\" mean?", ["every month", "at night", "very often", "very rarely"], 3]],
   gk: [["What is the capital of Bangladesh?", ["Khulna", "Sylhet", "Dhaka", "Rajshahi"], 2], ["How many players does a football team have on the field?", ["9", "11", "10", "12"], 1], ["Which planet is closest to the Sun?", ["Mercury", "Venus", "Mars", "Earth"], 0]],
   maths: [["What is 25% of 80?", ["15", "25", "40", "20"], 3], ["If x + 7 = 15, what is x?", ["8", "7", "22", "9"], 0], ["What comes next?\n3, 6, 12, 24, ...", ["36", "30", "48", "27"], 2], ["One pen costs 15 taka. How much do 6 pens cost?", ["75 taka", "90 taka", "80 taka", "96 taka"], 1], ["What is the average of 4, 8 and 12?", ["6", "12", "24", "8"], 3]],
-  business: [["Assets = liabilities + ?", ["expenses", "sales", "profit", "owner's equity"], 3], ["Which one is a current asset?", ["cash", "land", "building", "machinery"], 0], ["A business owned by one person is a", ["partnership", "company", "sole proprietorship", "cooperative"], 2], ["You buy goods for 80 taka and sell them for 100. What is your profit?", ["10 taka", "20 taka", "80 taka", "180 taka"], 1], ["Which one is part of the four Ps of marketing?", ["payroll", "policy", "patent", "price"], 3]],
 };
-const inQ = (i) => scr == "mock" && M.i == i, last_ = ".ft .btn:last-child", third = () => (M.map.at(-1).s == "business" ? "business subjects" : "maths and analytical");
+const inQ = (i) => scr == "mock" && M.i == i, last_ = ".ft .btn:last-child";
 /* t: what the ring is around. on: when the step may show. act: what the student may tap. ok: when it is done. Without act there is a button. */
 const LESSON = [
   { on: () => inQ(0), t: ".clk", h: "Your time", p: "A real mock is 60 minutes. It ends at the same moment for everyone, and it never pauses." },
@@ -590,7 +589,7 @@ const LESSON = [
   { on: () => inQ(0), t: last_, h: "Go to question 2", p: "Tap Next.", act: last_, ok: () => M.i == 1 },
   { on: () => inQ(1), t: last_, h: "Not sure? Skip it", p: "You can come back later. Tap Skip.", act: last_, ok: () => M.i == 2 },
   { on: () => inQ(2), t: ".rnum", h: "See every question", p: "Tap the number.", act: ".rnum", ok: () => scr == "mmap" },
-  { on: () => scr == "mmap", t: ".tops", h: "The sections", p: () => `English, then general knowledge, then ${third()}. White means answered. Do them in any order.` },
+  { on: () => scr == "mmap", t: ".tops", h: "The sections", p: "English, then general knowledge, then maths and analytical. White means answered. Do them in any order." },
   { on: () => scr == "mmap", t: "[data-mk=to][data-i='5']", h: "Jump to another section", p: "Tap 6.", act: "[data-mk=to][data-i='5']", ok: () => inQ(5) },
   { on: () => inQ(5), t: ".opts", h: "Change your mind", p: "Tap one answer, then a different one.", act: "[data-mk=pick]", ok: () => { M.from ??= M.picks; return M.picks - M.from > 1; } },
   { on: () => inQ(5), t: ".ft .btn:first-child", h: "Go back one", p: "Tap Back.", act: ".ft .btn:first-child", ok: () => inQ(4) },
@@ -599,7 +598,7 @@ const LESSON = [
   { on: () => scr == "mock", h: "Leave a 4th time and you get no rank", p: "You still get your marks. A call or a message can count as leaving, so turn on Do Not Disturb before you start." },
   { on: () => scr == "mock", t: last_, h: "Carry on", p: "Answer the next ones yourself. We stop you when there is something to know.", act: last_, ok: () => M.i > 4 },
   { on: () => inQ(6), t: ".qc", h: "Your paper is your own", p: "Everyone gets the questions and options in a different order, and some maths has different numbers. A friend's letters won't help you." },
-  { on: () => inQ(7), t: ".rw span", h: () => `Last section: ${third()}`, p: "Keep a pen and paper next to you. No calculator, same as at BUP." },
+  { on: () => inQ(7), t: ".rw span", h: "Last section: maths and analytical", p: "Keep a pen and paper next to you. No calculator, same as at BUP." },
   { on: () => inQ(8), h: "Use the whole screen", p: "Split screen hides the question until you close it. Copy, print and right click are off, and we note each try." },
   { on: () => inQ(9), h: "One phone, one try", p: "A second phone can't get in. If your page closes, open the mock again on the same phone. Your answers are there, but the clock kept running." },
   { on: () => inQ(10), h: "What our team sees", p: "Time on each question, very fast right answers, and how your mock compares with your practice. These are clues. A person looks at them first." },
@@ -611,7 +610,7 @@ const LESSON = [
 V.mdemo = () => `<div class="v k s-end s-demo"><div class="hud">${rnd("mocks")}</div>${bl("demo", "w", `<h2 style="font-size:52px;letter-spacing:-.045em">Demo mock</h2><p style="margin-top:12px;font-size:19px">12 easy questions in the real mock room. We show you every button and every rule while you use them.</p>`, `style="flex:1;justify-content:center"`)}${bl("ru0", "d", `<h3>About 4 minutes</h3><p>Do it once before your first mock. Nothing here counts.</p>`)}<button class="btn" data-m="card" data-mk="demogo">Start the demo</button></div>`;
 V.mdemoend = (s) => { const d = s.demo; return `<div class="v s-end s-demo">${bl("card", "w", `<h2 style="font-size:52px;letter-spacing:-.045em">You are ready</h2><p style="margin-top:12px;font-size:19px">${d.r} right, ${d.w} wrong, ${d.b} blank. In a real mock that is ${d.r} minus ${num1(d.w / 2)}, so ${num1(d.r - d.w / 2)} marks.</p>`, `style="flex:1;justify-content:center"`)}${bl("ru0", "d", `<h3>Results come later</h3><p>They open for everyone at once, so nobody can pass answers on.</p>`)}${bl("ru1", "d", `<h3>Then you see where you stand</h3><p>Your mark, your sections, and your place on the ranking.</p>`)}<button class="btn" data-mk="demodone">Done</button></div>`; };
 function enterDemo() {
-  const secs = ["english", "gk", me.hsc == "business" && me.paper != "BBA" ? "business" : "maths"], all = secs.flatMap((s) => DEMO[s].map((q) => [s, q])); full();
+  const secs = ["english", "gk", "maths"], all = secs.flatMap((s) => DEMO[s].map((q) => [s, q])); full();
   M = { demo: true, i: 0, map: all.map(([s]) => ({ s, a: null, l: false })), qs: Object.fromEntries(all.map(([, [q, o]], i) => [i, { q, p: null, o }])), key: all.map(([, q]) => q[2]), end: Date.now() + 9e5, wait: new Map(), leaves: 0, max: 3, off: false, picks: 0, step: 0 };
   mark(me.name); guard(true); show("mock", 560); coachOn();
 }
