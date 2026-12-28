@@ -534,7 +534,7 @@ function quit() { M = null; coachOff(); guard(false); mark(null); uncover(); if 
 
 /* ---- the watch ---- */
 /** The student's own name over everything, so a photo that gets passed around says whose it is. */
-function mark(t) { $("#wm")?.remove(); if (!t) return; const e = document.createElement("div"); e.id = "wm"; e.setAttribute("aria-hidden", "true"); e.innerHTML = rep(60, () => `<span>${esc(t)}</span>`); document.body.append(e); }
+function mark(t) { $("#wm")?.remove(); if (!t) return; const e = document.createElement("div"); e.id = "wm"; e.setAttribute("aria-hidden", "true"); e.innerHTML = rep(90, () => `<span>${esc(t)}</span>`); document.body.append(e); }
 const saw = (kind, ref = Date.now(), ms = 0) => M?.demo ? Promise.resolve(demoSaw(kind)) : call("mock_saw", { mock: M.id, kind, ref, ms }, 2).then((r) => { if (M && ["hidden", "blur"].includes(kind)) { M.leaves = r.leaves; if (M.map[r.i]) M.map[r.i].l = true; } return r; }).catch((e) => { if (e.code == "mock_over") closeRoom(); });
 function cover_(h, p, b, f) { uncover(); cover = document.createElement("div"); cover.id = "cov"; cover.innerHTML = h ? `<div><h2>${h}</h2><p>${p}</p>${b ? `<button class="btn">${b}</button>` : ""}</div>` : ""; document.body.append(cover); if (f) $("button", cover)?.addEventListener("click", f); }
 function uncover() { cover?.remove(); cover = null; }
