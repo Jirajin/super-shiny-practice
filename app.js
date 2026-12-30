@@ -163,17 +163,14 @@ const at=atoms(h),step=Math.min(26,220/at.length);at.forEach((x,i)=>runs.push(x.
 const me=mo={map,stop(){if(mo!=me)return;mo=null;runs.forEach(r=>r.cancel());h.classList.remove("mor");lay.remove();o.remove()}};Promise.all(runs.map(r=>r.finished)).then(()=>me.stop(),()=>{})}
 /* text that must not sit in the page itself, by data-seal. Used by the mock room */
 let sealed={};
-function show(k,ms=520){const o=live.lastElementChild,A=o&&ms&&!calm?snap(o):null,T=A&&texts(o),N=A&&bar(o);mo?.stop();const again=scr==k&&k!="play";scr=k;const h=document.createElement("div");h.className="scr";h.innerHTML=V[k](st);$$("[data-seal]",h).forEach(e=>e.attachShadow({mode:"closed"}).append(String(sealed[e.dataset.seal]??"")));live.append(h);fit(h);if(A){slide(h,N);morph(o,h,A,T,ms)}else o?.remove();if(!again||A)after(k,h);trail();return h}
+function show(k,ms=520){const o=live.lastElementChild,A=o&&ms&&!calm?snap(o):null,T=A&&texts(o),N=A&&bar(o);mo?.stop();const again=scr==k;scr=k;const h=document.createElement("div");h.className="scr";h.innerHTML=V[k](st);$$("[data-seal]",h).forEach(e=>e.attachShadow({mode:"closed"}).append(String(sealed[e.dataset.seal]??"")));live.append(h);fit(h);if(A){slide(h,N);morph(o,h,A,T,ms)}else o?.remove();if(!again||A)after(k,h);trail();return h}
 function count(el,from,to,d=700){if(!el)return;if(calm){el.textContent=fmt(to);return}const t0=performance.now();(function f(t){const p=Math.min(1,Math.max(0,(t-t0)/d)),e=1-(1-p)**3;el.textContent=fmt(Math.round(from+(to-from)*e));if(p<1)requestAnimationFrame(f)})(t0)}
 const grow=(b,d,ms=800)=>b&&an(b,[{transform:"scaleX(.02)"},{transform:b.style.transform}],ms,{delay:d,fill:"backwards"}),rise=(x,d,ms=700)=>an(x,[{transform:"scaleY(.03)"},{transform:"none"}],ms,{delay:d,fill:"backwards"});
 /* one badge shape turns into the next */
 function reshape(svg,a,b,d,ms=1100){const p=svg&&$("path",svg);if(!p||calm)return;const x=radii(a),y=radii(b),t0=performance.now()+d;p.setAttribute("d",path(x));(function f(t){const q=Math.min(1,Math.max(0,(t-t0)/ms)),e=q<1?1-Math.exp(-7*q)*Math.cos(9*q):1;p.setAttribute("d",path(x.map((v,i)=>v+(y[i]-v)*e)));p.setAttribute("transform",`rotate(${(1-e)*-90})`);if(q<1&&svg.isConnected)requestAnimationFrame(f)})(performance.now())}
-function after(k,h){if(k=="done"){const n=$$(".res b",h),gap=Math.min(60,800/n.length);n.forEach((x,i)=>{an(x,[{transform:"scaleY(.05)",opacity:0},{transform:"none",opacity:1}],320,{delay:480+i*gap,fill:"backwards"});if(i%Math.ceil(n.length/10)==0)thump(120+i/n.length*150,80,.1,.12,(480+i*gap)/1000)});const u=$("[data-up]",h);count(u,0,+u.dataset.up,1500);grow($(".track b",h),900,900);thump(150,50,.4,.22,1.4)}
+function after(k,h){if(k=="done"&&!st.old){st.old=true;const n=$$(".res b",h),gap=Math.min(60,800/n.length);n.forEach((x,i)=>{an(x,[{transform:"scaleY(.05)",opacity:0},{transform:"none",opacity:1}],320,{delay:480+i*gap,fill:"backwards"});if(i%Math.ceil(n.length/10)==0)thump(120+i/n.length*150,80,.1,.12,(480+i*gap)/1000)});const u=$("[data-up]",h);count(u,0,+u.dataset.up,1500);grow($(".track b",h),900,900);thump(150,50,.4,.22,1.4)}
 if(k=="level"){const l=lv(st.pts);reshape($(".bd",h),Math.max(0,l-1),l,420);an($(".bd",h),[{scale:".7"},{scale:"1"}],700,{delay:300,fill:"backwards"});setTimeout(()=>{thump(170,38,.7,.34);buzz([30,60,90])},420)}
 if(/^(today|me)$/.test(k))$$(".track b",h).forEach((b,i)=>grow(b,300+i*70));if(k=="me")$$(".wk b",h).forEach((x,i)=>rise(x,300+i*45))}
-function fly(h,a,t,land){const e=document.createElement("div");e.className="fly";e.textContent=t;live.append(e);live.append(h);const b=box($(".pts",h)),x=a.x+a.w/2-30,y=a.y+a.h/2-20;e.style.left=x+"px";e.style.top=y+"px";h.style.zIndex=1;e.style.zIndex=2;const end=()=>{e.remove();land()},g=an(e,[{transform:"scale(.8)",opacity:0},{transform:"translateY(-26px) scale(1.2)",opacity:1,offset:.32},{transform:`translate(${b.x+b.w/2-x-30}px,${b.y-y}px) scale(.55)`,opacity:1}],760,{easing:MOVE,fill:"forwards"});g?g.finished.then(end,end):end()}
-/* on a run bonus the whole background fills with green, then pulls into the run bar */
-function flood(btn){if(calm)return;const a=box(btn),r=box($(".runs",live.lastElementChild)),e=document.createElement("i"),x=a.x+a.w/2-50,y=a.y+a.h/2-50;e.className="flood";e.style.cssText=`left:${x}px;top:${y}px`;live.prepend(e);e.animate([{transform:"scale(.4)",easing:"cubic-bezier(.3,0,.2,1)"},{transform:"scale(18)",offset:.45,easing:"cubic-bezier(.6,0,.2,1)"},{transform:`translate(${r.x+60-x-50}px,${r.y+18-y-50}px) scale(.2)`}],{duration:1050,fill:"forwards"}).finished.then(()=>e.remove(),()=>e.remove())}
 /* switches, chips and the mix bar move in place */
 function same(){const y=$(".tops",live)?.scrollTop??0,o=new Map($$("[data-f]",live.lastElementChild).map(e=>[e.dataset.f,{...box(e),bg:getComputedStyle(e).backgroundColor,g:getComputedStyle(e).flexGrow}])),h=show(scr,0),t=$(".tops",h);if(t)t.scrollTop=y;
 $$("[data-f]",h).forEach(e=>{const a=o.get(e.dataset.f),c=getComputedStyle(e);if(!a)return an(e,[{opacity:0,scale:".9"},{opacity:1,scale:"1"}],240);if(e.closest(".seg")){const b=box(e);if(a.x!=b.x)an(e,[{translate:a.x-b.x+"px 0"},{translate:"0 0"}],380)}else if(e.closest(".mix")){if(a.g!=c.flexGrow)an(e,[{flexGrow:a.g},{flexGrow:c.flexGrow}],420)}else if(a.bg!=c.backgroundColor)an(e,[{backgroundColor:a.bg},{backgroundColor:c.backgroundColor}],200)})}
@@ -183,7 +180,7 @@ const live = $("#live"), keep = { get(k) { try { return JSON.parse(localStorage.
 let token = keep.get("token"), me = null, st = { pts: 0 }, scr = "boot", snd = null, on = keep.get("sound") !== false, mo = null, busy = false;
 
 /* ---- the server ---- */
-const WORDS = { offline: "No internet right now. Try again in a moment.", wrong: "That number and code don't match. Check both.", locked: "Too many wrong codes. Wait 15 minutes, then try again.", closed: "Nothing is open for this number yet. We message you once your payment is checked.", bad_phone: "Type the 11-digit WhatsApp number you enrolled with.", taken: "Someone already has that name. Try another.", bad_nick: "Use 2 to 16 letters or numbers.", empty: "Nothing here right now.", slow_down: "That was a lot of sets in one hour. Take a short break.", not_open: "Your program does not include this section.", signed_out: "You are signed out. Sign in again.", no_set: "This set is not open any more.", time_up: "The time for this set is over.", far: "Answer some of the questions you skipped first." };
+const WORDS = { offline: "No internet right now. Try again in a moment.", wrong: "That number and code don't match. Check both.", locked: "Too many wrong codes. Wait 15 minutes, then try again.", closed: "Nothing is open for this number yet. We message you once your payment is checked.", bad_phone: "Type the 11-digit WhatsApp number you enrolled with.", taken: "Someone already has that name. Try another.", bad_nick: "Use 2 to 16 letters or numbers.", empty: "Nothing here right now.", slow_down: "That was a lot of sets in one hour. Take a short break.", not_open: "Your program does not include this section.", signed_out: "You are signed out. Sign in again.", no_set: "This set is not open any more.", time_up: "The time for this set is over." };
 async function call(a, b = {}, again = 0) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 12000); let r;
   // Sent as plain text on purpose: the browser then skips its extra check request, which saves time on slow internet.
@@ -192,6 +189,7 @@ async function call(a, b = {}, again = 0) {
   if (r.error) { if (r.error == "signed_out" && a != "in") leave(); throw { code: r.error }; }
   return r;
 }
+const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 let hush; function say(t) { const e = $("#say"); e.textContent = t; e.classList.add("on"); clearTimeout(hush); hush = setTimeout(() => e.classList.remove("on"), 4200); }
 const fail = (e) => { if (!e?.code) console.error(e); say(WORDS[e?.code] ?? "Something went wrong on our side. Try again."); };
 /** Runs one thing at a time, and shows that the tapped button is working. */
@@ -199,7 +197,7 @@ async function wait(btn, f) { if (busy) return; busy = true; btn?.classList.add(
 function take(h) { me = h; if (h.mocks?.now) { h.skew = Date.parse(h.mocks.now) - Date.now(); delete h.mocks.now; } st.pts = h.pts; st.paper ??= h.paper; keep.set("me", h); }
 function leave() { token = null; me = null; keep.set("token", null); keep.set("me", null); st = { pts: 0 }; if (scr != "sign") show("sign"); }
 /** Quietly gets the newest numbers, and redraws only if a main screen is still open. */
-async function refresh() { try { const h = await call("home"); take(h); if (NAV.includes(scr) && !busy && !mo) same(); } catch {} }
+async function refresh() { try { const h = await call("home"); take(h); for (let i = 0; i < 20 && (busy || mo); i++) await nap(100); if (NAV.includes(scr) && !busy && !mo) same(); } catch {} }
 
 /* ---- what the screens need ---- */
 const SUP = createSets({ types: SUPPLY.m.flatMap(([k, n]) => { const [source, difficulty, topic] = k.split("|"); return Array.from({ length: n }, () => ({ source, difficulty, topic })); }) }, { size: ({ part, difficulty }) => SUPPLY.e.reduce((s, [k, n]) => { const [p, d] = k.split("|"); return s + ((!part || p == part) && (!difficulty || d == difficulty) ? n : 0); }, 0) });
@@ -208,48 +206,23 @@ const tops = (s) => (s.subj == "m" ? MT : s.subj == "e" ? ET : [...ET, ...MT]), 
 const few = (n, w) => `${fmt(n)} ${w}${n == 1 ? "" : "s"}`, list = (a) => (a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a.at(-1)), pct = (t) => Math.round(t.r / t.n * 100);
 const today = () => new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10), left = () => Math.round((Date.parse(EXAM) - Date.parse(today())) / 864e5);
 const goals = () => [["20 questions", me.day.n, 20], ["5 right in a row", me.day.best, 5], [`10 from ${me.focus.kind == "new" ? "new" : "weak"} topics`, me.day.focus_n, 10]];
-const GOAL = { n: "20 questions today, plus 50.", best: "5 in a row today, plus 20.", focus: "10 from your topics, plus 20." };
 function mixText(s) { if (!(s.n > 0)) return { ok: 0 }; const c = SUP.counts(toAsk(choice(s))), w = shares(s.level, s.n); return { ok: 1, c, less: c.hard < w.hard ? "hard" : c.medium < w.medium ? "medium" : c.easy < w.easy ? "easy" : "" }; }
 function mixBar(s) { const m = mixText(s); if (!m.ok) return `<p class="mu">Type a number from 1 to 999.</p>`; return `<div class="mix">${LVN.map((d) => `<b data-f="mix-${d}" style="--f:${m.c[d]};background:${LVC[d]}"></b>`).join("")}</div><div class="mixt" style="margin-top:8px">${LVN.map((d) => `<span style="--c:${LVC[d]}">${m.c[d]} ${d}</span>`).join("")}</div>`; }
 const lessText = (s) => { const m = mixText(s); return m.less ? `This choice has few ${m.less} questions, so other levels fill in.` : ""; };
 const GRID = 'd="M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z"';
 const why = (q) => (q.w && !/^Close to/.test(q.w) ? `<b>What happened:</b> ${esc(cap(q.w)).replace(/\.?$/, ". ")}` : "") + esc(cap(q.x));
-/** How many questions of a set have an answer. A skipped one has none yet. */
-const answered = (s) => s.log.filter((x) => x != null).length;
-/** The next question without an answer, going round to the first one after the last. */
-const nextOpen = (s) => { for (let d = 1; d < s.total; d++) { const j = (s.i + d) % s.total; if (s.log[j] == null) return j; } return null; };
-/** Where the button on the right goes. After an answer it finds the next open question. While reading old ones it goes one by one. */
-const onward = (s) => (s.picked == null || s.fresh ? nextOpen(s) : s.i + 1 < s.total ? s.i + 1 : nextOpen(s));
 /** The one thing to do now. */
 function todo() {
   const m = me.can.mocks && (me.mocks?.list ?? []).find((x) => ["back", "open"].includes(stage(x))); if (m) return [stage(m) == "back" ? `Go back to ${m.title}` : `${m.title} is open`, stage(m) == "back" ? "Your clock is running." : `Doors close ${at(m.late)}`, "mock"];
-  if (me.can.mocks && !me.mocks?.demo) return ["Do the demo mock", "Learn the mock room in 4 minutes. You need it before your first mock.", "demo"];
-  if (me.open) return ["Carry on with your set", `${me.open.done} of ${me.open.n} done.`, "open"];
+  if (me.mocks && !me.mocks.demo) return ["See how to move around", `A 10 second tutorial.${me.can.mocks ? " You need it before your first mock." : ""}`, "demo"];
+  if (me.open) return ["Carry on with your set", `${me.open.done} of ${me.open.n} answered.`, "open"];
   if (me.redo) return [`${few(me.redo, "mistake")} to redo`, "They come back until they stick.", "redo"];
   if (me.focus.kind == "weak") return [`Work on ${list(me.focus.topics.slice(0, 2).map((k) => NAME[k]))}`, "15 questions on your weakest topics.", "weak"];
   return ["Start with 5 questions", "Random ones, to warm up.", "random"];
 }
 /** 754000 becomes 12:34, and 1:12:34 from one hour. */
 const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), p = (x) => String(x).padStart(2, "0"); return h ? `${h}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`; };
-/* The set's time limit. The clock runs only while a question is open. */
 const BUP = 48, PACES = [["Relaxed", 72], ["BUP pace", 48], ["Fast", 36]];
-const clock = {
-  left: 0, all: 1, from: null, beat: null, set: null,
-  now() { return Math.max(0, this.left - (this.from == null ? 0 : Date.now() - this.from)); },
-  load(set, left, secs) { this.halt(); const old = keep.get("clock"); Object.assign(this, { set, all: secs * 1000, left: old?.set == set ? Math.min(left, old.left) : left }); },
-  go() { if (this.from != null) return; this.from = Date.now(); this.beat = setInterval(() => this.tick(), 200); this.tick(); },
-  halt() { if (this.from == null) return; this.left = this.now(); this.from = null; clearInterval(this.beat); this.save(); this.draw(); },
-  save() { keep.set("clock", { set: this.set, left: this.now() }); },
-  get low() { return this.now() <= Math.max(10000, Math.min(60000, this.all * .15)); },
-  draw() { const e = $(".clk", live.lastElementChild); if (!e) return; const t = mmss(this.now()), b = $("b", e); if (b.textContent != t) b.textContent = t; e.classList.toggle("low", this.low); e.classList.toggle("off", this.from == null); },
-  tick() {
-    if (scr != "play") return this.halt();
-    const s = Math.ceil(this.now() / 1000); if (s != this.last) { this.last = s; if (s <= 5 && s > 0) thump(210, 150, .07, .12); if (s % 5 == 0) this.save(); }
-    this.draw(); if (!this.now()) timeUp();
-  },
-};
-addEventListener("pagehide", () => clock.from != null && clock.save());
-const clk = () => `<div class="clk ${clock.low ? "low" : ""} ${clock.from == null ? "off" : ""}" data-t="clk" role="timer" aria-label="Time left">${ic("clock")}<b>${mmss(clock.now())}</b></div>`;
 const start = (t = "Start") => `<span class="go">${ic("play")}${t}</span>`;
 
 const V = {
@@ -266,19 +239,12 @@ const V = {
   },
   time: (s) => {
     const { n, name } = s.plan, t = mmss(s.secs * 1000), each = Math.round(s.secs / n * 10) / 10;
-    return `<div class="v k s-time"><div class="hud">${rnd(BACK.time)}</div><h1 class="title">Set your time</h1>${bl("card", "u nb tmb", `<p>${name}</p><div class="nr"><button class="rnd" data-tick="-1" aria-label="Less time">${ic("minus")}</button><b class="big" role="status" style="--f:${Math.min(84, Math.floor(390 / t.length))}px">${t}</b><button class="rnd" data-tick="1" aria-label="More time">${ic("plus")}</button></div><div class="qk">${PACES.map(([k, p]) => `<button class="${s.secs == n * p ? "on" : ""}" data-f="p${p}" data-pace="${p}" aria-pressed="${s.secs == n * p}">${k}</button>`).join("")}</div>`)}${bl("pace", "d", `<h3>${each} seconds a question</h3><p>${each == BUP ? "Just like the real exam" : "The real exam gives you 48"}: 75 questions in 60 minutes.</p>`)}${bl("rule", "d", `<h3>When the time ends, the set ends</h3><p>The clock stops while you read an explanation.</p>`)}<button class="btn" data-m="go" data-act="go">Start</button></div>${nav("practice", "dk")}`;
+    return `<div class="v k s-time"><div class="hud">${rnd(BACK.time)}</div><h1 class="title">Set your time</h1>${bl("card", "u nb tmb", `<p>${name}</p><div class="nr"><button class="rnd" data-tick="-1" aria-label="Less time">${ic("minus")}</button><b class="big" role="status" style="--f:${Math.min(84, Math.floor(390 / t.length))}px">${t}</b><button class="rnd" data-tick="1" aria-label="More time">${ic("plus")}</button></div><div class="qk">${PACES.map(([k, p]) => `<button class="${s.secs == n * p ? "on" : ""}" data-f="p${p}" data-pace="${p}" aria-pressed="${s.secs == n * p}">${k}</button>`).join("")}</div>`)}${bl("pace", "d", `<h3>${each} seconds a question</h3><p>${each == BUP ? "Just like the real exam" : "The real exam gives you 48"}: 75 questions in 60 minutes.</p>`)}${bl("rule", "d", `<h3>It works like a mock</h3><p>Skip, come back, change answers. You see what was right when you finish.</p>`)}<button class="btn" data-m="go" data-act="go">Start</button></div>${nav("practice", "dk")}`;
   },
   build: (s) => `<div class="v k s-build"><div class="hud">${rnd("practice")}${seg("paper", PAPERS, s.paper, "sm")}</div>${bl("build", "g nb", `<div class="nr"><button class="rnd" data-step="-1" aria-label="Fewer">${ic("minus")}</button><input class="num" inputmode="numeric" maxlength="3" placeholder="0" aria-label="Number of questions" value="${s.n || ""}"><button class="rnd" data-step="1" aria-label="More">${ic("plus")}</button></div><div class="qk">${QUICK.map((k) => `<button class="${s.n == k ? "on" : ""}" data-f="q${k}" data-set="n:${k}">${k}</button>`).join("")}</div>`)}${me.can.e && me.can.m ? seg("subj", [["e", "English"], ["m", "Maths"], ["b", "Both"]], s.subj) : ""}${seg("level", [["mixed", "Mixed"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]], s.level)}${bl("mix", "d", `<div data-mix>${mixBar(s)}</div>`, `style="padding:14px 16px;border-radius:24px"`)}<div class="tops"><div class="chips"><button class="chip ${s.topics.length ? "" : "on"}" data-f="t-all" data-topic="all" aria-pressed="${!s.topics.length}">All topics</button>${tops(s).map(([k, t]) => `<button class="chip ${s.topics.includes(k) ? "on" : ""}" data-f="t-${k}" data-topic="${k}" aria-pressed="${s.topics.includes(k)}">${cap(t)}</button>`).join("")}</div></div><p class="less" data-less>${lessText(s)}</p><button class="btn" data-m="card" data-act="build" ${s.n > 0 ? "" : "disabled"}>Next, set the time</button></div>${nav("practice", "dk")}`,
-  play: (s) => {
-    const q = s.qs[s.i], p = s.picked, n = s.total, z = q.q.length, f = z < 70 ? 30 : z < 130 ? 25 : z < 220 ? 21 : z < 340 ? 18 : 16, sm = short(q), did = answered(s), to = onward(s), A = "ABCDE";
-    const ten = s.fresh && n > 12 && did % 10 == 0 && did < n ? `${did} done, ${s.log.filter(Boolean).length} right. ` : "", note = ten + (s.won ?? ""), ex = p == null ? "" : `<div class="ex">${why(q)}<button class="flag" data-act="flag" ${q.told ? "disabled" : ""}>${q.told ? "Thank you. We will check it." : "Something is wrong here"}</button></div>`;
-    return `<div class="v s-play s-mock s-prac"><div class="hud"><span>${rnd("practice", "x")}<button class="rnum" data-act="map" data-t="who" aria-label="All questions">${s.i + 1} of ${n}${ic("today").replace(/d="[^"]+"/, GRID)}</button></span>${clk()}</div><div class="rw mu"><span class="runs">${{ english: "English", maths: "Maths" }[q.s] ?? ""}${s.run > 1 ? `<b>${s.run} in a row</b>` : ""}</span>${pill(s)}</div>${bl("card", `d qc ${p == null ? "" : "sh"}`, `<p class="qt" data-t="q${s.i}" style="--f:${f}px">${esc(q.q)}</p>`)}${p == null ? `<div class="opts ${sm ? "og" : ""}" style="--o:${Math.max(16, Math.min(25, Math.floor(200 / word(q.o))))}px">${q.o.map((t, i) => bt("o" + i, "d opt", `<em>${A[i]}</em><span>${esc(t)}</span>`, `data-pick="${i}"`)).join("")}</div>` : p == q.a ? bl("o" + q.a, "g ans", `<h2>Right${s.base ? `, plus ${s.base}` : ""}</h2>${note ? `<p class="av">${note}</p>` : `<p class="av">${A[q.a]}, ${esc(q.o[q.a])}</p>`}${ex}`) : `<div class="two pr ${sm ? "" : "lg"}" style="--o:${word([q.o[p], q.o[q.a]]) > 9 ? 16 : 19}px">${bl("o" + p, "r", `<small>You chose ${A[p]}</small><span>${esc(q.o[p])}</span>`)}${bl("o" + q.a, "g", `<small>It is ${A[q.a]}</small><span>${esc(q.o[q.a])}</span>`)}</div>${bl("panel", "d ans", `<h2>Not yet</h2>${note ? `<p class="av">${note}</p>` : ""}${ex}`)}`}<div class="two ft"><button class="btn q" data-act="to" data-i="${s.i - 1}" ${s.i ? "" : "disabled"}>Back</button>${p == null ? `<button class="btn" data-act="to" data-i="${to}" ${to == null ? "disabled" : ""}>Skip</button>` : `<button class="btn" data-act="next">${to == null ? "Your result" : "Next"}</button>`}</div></div>`;
-  },
-  pmap: (s) => `<div class="v s-map"><div class="hud"><h1 class="title">${answered(s)} of ${s.total}</h1>${clk()}</div><div class="tops"><div class="cells">${rep(s.total, (i) => { const g = s.log[i]; return `<button class="${g == null ? "" : g ? "k-r" : "k-w"} ${i == s.i ? "me" : ""}" data-act="to" data-i="${i}" aria-label="Question ${i + 1}, ${g == null ? "open" : g ? "right" : "wrong"}" ${g == null && !s.qs[i] ? "disabled" : ""}>${i + 1}</button>`; })}</div></div><p class="less">Green is right, red is wrong, grey is open.</p><div class="two"><button class="btn q" data-go="practice">Leave</button><button class="btn" data-act="to" data-i="${s.i}">Carry on</button></div></div>`,
-
   done: (s) => {
-    const n = s.total, log = s.log.filter((x) => x != null), a0 = log.length, r = s.log.filter(Boolean).length, bad = a0 - r, l = lv(s.pts), nx = L[l + 1], a = L[l].at, B = me.board, k = B.findIndex((x) => x.me), rank = B[k].r, past = rank < s.rank && B[k + 1], big = `${r} of ${n}`, more = 20 - me.day.n;
-    return `<div class="v s-done">${hud(s)}${bl("panel", r / n >= .5 ? "g" : "u", `<span class="big" data-big style="--f:${Math.min(100, Math.floor(590 / big.length))}px">${big}</span><p style="margin-top:12px">${a0 < n ? `The time ended with ${n - a0} left.` : `You took ${mmss(clock.all - clock.left)} of ${mmss(clock.all)}.`} ${more > 0 ? `${more} more today for plus 50.` : "Today's 20 are done."}</p><div class="res ${n > 40 ? "lo" : n > 12 ? "sm" : ""}">${n <= 40 ? rep(n, (i) => `<b class="${log[i] ? "" : i < a0 ? "x" : "x o"}"></b>`) : `<b style="flex:${r}"></b><b class="x" style="flex:${n - r}"></b>`}</div>`, `style="flex:1.5"`)}<div class="two" style="flex:.8">${bl("gain", "w", `<span class="big" style="--f:${Math.min(50, Math.floor(210 / (fmt(s.got).length + 1)))}px">+<i data-up="${s.got}">${fmt(s.got)}</i></span><span class="s" style="margin-top:auto">${s.bonus ? `points, ${s.bonus} from runs and goals` : "points"}</span>`)}${bl("rank", "d", `<span class="big" style="--f:50px">#${rank}</span><span class="s" style="margin-top:auto">${past ? `up from ${s.rank}, past ${esc(past.n)}` : "this week"}</span>`)}</div>${bl("lvl", "d", `<div style="display:flex;align-items:center;gap:14px"><div style="width:44px">${badge(l)}</div><div style="flex:1"><span style="font-weight:600;display:block;margin-bottom:8px">${nx ? `${fmt(nx.at - s.pts)} more to ${nx.n}` : "You are Super Shiny"}</span>${track(nx ? (s.pts - a) / (nx.at - a) : 1, L[l].c)}</div></div>`, `style="padding:15px 18px"`)}<div class="two">${bl("best", "d", `<h3>${s.best} in a row</h3><p>best run</p>`, `style="padding:14px 18px;border-radius:24px"`)}${bl("redo", bad ? "r" : "d", bad ? `<h3>${bad} to redo</h3><p>back tomorrow</p>` : `<h3>${r ? "All right" : "No answers"}</h3><p>nothing to redo</p>`, `style="padding:14px 18px;border-radius:24px"`)}</div><div class="two"><button class="btn q" data-go="today">Done</button><button class="btn" data-m="card" data-act="repeat">Go again</button></div></div>`;
+    const n = s.total, r = s.log.filter((x) => x).length, w = s.log.filter((x) => x === false).length, b = n - r - w, l = lv(s.pts), nx = L[l + 1], a = L[l].at, B = me.board, k = B.findIndex((x) => x.me), rank = B[k].r, past = rank < s.rank && B[k + 1], big = `${r} of ${n}`;
+    return `<div class="v s-done">${hud(s)}${bl("panel", r / n >= .5 ? "g" : "u", `<span class="big" data-big style="--f:${Math.min(100, Math.floor(590 / big.length))}px">${big}</span><p style="margin-top:12px">${w} wrong, ${b} blank. At BUP that is ${num1(r - w / 2)} mark${Math.abs(r - w / 2) == 1 ? "" : "s"}, because a wrong answer costs half.</p><div class="res ${n > 40 ? "lo" : n > 12 ? "sm" : ""}">${n <= 40 ? s.log.map((x) => `<b class="${x ? "" : x === false ? "x" : "x o"}"></b>`).join("") : `<b style="flex:${r}"></b><b class="x" style="flex:${w}"></b><b class="x o" style="flex:${b}"></b>`}</div>`, `style="flex:1.5"`)}<div class="two" style="flex:.8">${bl("gain", "w", `<span class="big" style="--f:${Math.min(50, Math.floor(210 / (fmt(s.got).length + 1)))}px">+<i data-up="${s.got}">${fmt(s.got)}</i></span><span class="s" style="margin-top:auto">${s.bonus ? `points, ${s.bonus} from runs and goals` : "points"}</span>`)}${bl("rank", "d", `<span class="big" style="--f:50px">#${rank}</span><span class="s" style="margin-top:auto">${past ? `up from ${s.rank}, past ${esc(past.n)}` : "this week"}</span>`)}</div>${bl("lvl", "d", `<div style="display:flex;align-items:center;gap:14px"><div style="width:44px">${badge(l)}</div><div style="flex:1"><span style="font-weight:600;display:block;margin-bottom:8px">${nx ? `${fmt(nx.at - s.pts)} more to ${nx.n}` : "You are Super Shiny"}</span>${track(nx ? (s.pts - a) / (nx.at - a) : 1, L[l].c)}</div></div>`, `style="padding:15px 18px"`)}<button class="btn" data-mk="review">See every answer</button><div class="two"><button class="btn q" data-go="today">Done</button><button class="btn q" data-m="card" data-act="repeat">Go again</button></div></div>`;
   },
   level: (s) => { const l = lv(s.pts); return `<div class="v lvl">${bl("panel", "fl", `<div class="hud" style="align-self:flex-end;color:#000"><b style="font-size:20px">${fmt(s.pts)}</b></div>${badge(l, "#000").replace("<text", "<text style='fill:#fff'")}<p style="font-size:19px;opacity:1;font-weight:600">You are now a</p><h2 style="margin-top:6px">${L[l].n}</h2><p style="margin:16px 0 auto">Everyone on the ranking sees your new badge.</p><button class="go" data-go="done">Keep going</button><button data-go="titles" style="min-height:52px;font-weight:600;margin-top:6px">See every title</button>`, `style="background-color:${L[l].c}"`)}</div>`; },
   ranks: (s) => {
@@ -306,65 +272,17 @@ function nudge(way) { const s = st.secs, n = st.plan.n, step = n < 4 ? 5 : s + w
 async function begin(kind, btn) {
   await wait(btn, async () => {
     const ask = kind == "build" ? choice(st) : null, x = kind == "open" ? await call("open", { set: me.open.id }) : await call("start", { kind, pace: keep.get("pace") ?? BUP, ...(kind == "build" ? { ask } : { paper: st.paper }), ...(kind == "fix" ? { mock: st.rep.id } : {}) });
-    const qs = []; x.qs.forEach((q, k) => (qs[x.done + k] = q));
-    Object.assign(st, { set: x.id, total: x.n, qs, i: x.done, log: x.log ?? [], run: x.run ?? 0, best: x.best ?? 0, got: x.got ?? 0, bonus: x.bonus ?? 0, won: null, picked: null, fresh: false, known: x.done + x.qs.length, extra: 0, base: 0, from: st.pts, rank: me.board.find((b) => b.me).r, kind: kind == "open" ? "random" : kind, ask, end: null });
-    clock.load(x.id, x.left, x.secs); st.mark = clock.left; show("play", 600); clock.go();
+    Object.assign(st, { from: st.pts, rank: me.board.find((b) => b.me).r, kind: kind == "open" ? "random" : kind, ask }); enterSet(x);
   });
 }
-let loading = null;
-/** Keeps the next questions ready, so tapping next never waits on good internet. */
-function ahead() {
-  if (loading || st.known >= st.total || st.known > st.i + 8) return loading ?? Promise.resolve();
-  const set = st.set; return (loading = call("more", { set, from: st.known }, 1).then((r) => { if (st.set != set) return; r.qs.forEach((q, j) => (st.qs[r.from + j] = q)); st.known = r.from + r.qs.length; }).finally(() => (loading = null)));
-}
-/** Opens any question of the set: the next one, one that was skipped, or an old one to read again. The clock runs only on open ones. */
-async function open(j, btn) {
-  if (busy) return; thump(110, 80, .08); const left_ = st.log[j] == null;
-  if (left_ && !clock.now()) return timeUp();
-  if (!st.qs[j]) { await wait(btn, async () => { if (!left_) st.qs[j] = await call("look", { set: st.set, i: j }, 1); else { await ahead(); if (!st.qs[j]) throw { code: "far" }; } }); if (!st.qs[j]) return; }
-  if (!left_) clock.halt();
-  Object.assign(st, { i: j, picked: left_ ? null : st.qs[j].p, fresh: false, won: null, extra: 0, base: 0 }); show("play", 380); if (left_) clock.go(); ahead().catch(() => {});
-}
-/** The time is over: the set ends here. What was not reached is not counted as wrong. */
-async function timeUp() {
-  if (busy) return; busy = true; clock.halt(); clock.left = 0; mo?.stop(); thump(160, 45, .6, .3); buzz([60, 60, 120]); live.lastElementChild.style.pointerEvents = "none";
-  try { await call("finish", { set: st.set }, 2); take(await call("home", {}, 1)); } catch (e) { fail(e); } finally { busy = false; }
-  if (scr == "play") show(lv(st.pts) > lv(st.from) ? "level" : "done", 620);
-}
-const nap = (ms) => new Promise((r) => setTimeout(r, ms));
-async function pick(i, btn) {
-  if (st.picked != null || busy) return; busy = true; const q = st.qs[st.i], h = live.lastElementChild, was = st.pts, t0 = performance.now(), B = $$(".opt", h);
-  const had = clock.now(); if (!had) { busy = false; return timeUp(); } clock.halt(); const spent = Math.max(0, Math.round((st.mark ?? had) - had));
-  mo?.stop(); btn.classList.add("pk", "wait"); thump(120, 90, .07); buzz(8); let r;
-  // If the first try got through but its reply was lost, the server gives the same result again.
-  try { r = await call("answer", { set: st.set, k: q.k, pick: i, ms: spent }, 1); } catch (e) { busy = false; btn.classList.remove("pk", "wait"); fail(e); if (["no_set", "wrong_place", "time_up"].includes(e.code)) { show("practice"); refresh(); } else if (scr == "play") clock.go(); return; }
-  btn.classList.remove("wait"); if (r.pick != i) { btn.classList.remove("pk"); i = r.pick; btn = B[i]; }
-  Object.assign(q, { a: r.a, w: r.w, x: r.x, p: r.pick, i: r.i }); st.mark = clock.left; st.fresh = true; st.log[st.i] = r.ok; st.run = r.run; st.best = Math.max(st.best, r.run); st.got += r.add; st.bonus += r.add - r.base; st.pts = r.total; st.extra = r.extra; st.base = r.base; me.pts = r.total; me.day = { ...me.day, ...r.day };
-  st.won = [r.fast ? "Too fast to count. Read it first." : "", r.extra ? `${r.run} in a row, plus ${r.extra}.` : "", ...r.goals.map((g) => GOAL[g])].filter(Boolean).join(" ") || null;
-  if (answered(st) >= st.total) st.end = call("home", {}, 1).then(take); else ahead().catch(() => {});
-  await nap(Math.max(0, 110 - (performance.now() - t0))); if (live.lastElementChild != h) { busy = false; return; }
-  /* the verdict lands on the block, then the block opens into the explanation */
-  [...new Set([i, r.a])].forEach((k) => { const e = B[k], from = getComputedStyle(e).backgroundColor; e.classList.remove("pk"); e.classList.add(k == r.a ? "ok" : "no"); an(e, [{ backgroundColor: from }, { backgroundColor: getComputedStyle(e).backgroundColor }], 180); });
-  if (r.ok) { an(btn, [{ scale: "1" }, { scale: "1.05", offset: .4 }, { scale: "1" }], 300); thump(170 * 2 ** (Math.min(st.run, 12) / 12), 75, .26, .24); buzz(r.extra ? [20, 40, 40] : 16); if (r.extra) { thump(90, 36, .6, .32, .12); flood(btn); } }
-  else { an(btn, [{ translate: "0" }, { translate: "-7px", offset: .25 }, { translate: "5px", offset: .6 }, { translate: "0" }], 300); thump(92, 60, .18, .14); }
-  const s = box(btn); await nap(r.extra ? 460 : 300); busy = false; if (live.lastElementChild != h) return;
-  st.picked = i; const n = show("play", 480), num = $(".pts span", n); if (!r.add) return; num.textContent = fmt(was);
-  fly(n, s, "+" + r.add, () => { count(num, was, st.pts, 350); an($(".pts", n), [{ scale: "1" }, { scale: "1.16", offset: .35 }, { scale: "1" }], 320); });
-}
-async function next(btn) {
-  if (busy) return; const j = onward(st); if (j != null) return open(j, btn); thump(110, 80, .08);
-  return wait(btn, async () => { try { await st.end; } catch { await call("home", {}, 1).then(take); } show(lv(st.pts) > lv(st.from) ? "level" : "done", 620); });
-}
-/** Closing a set keeps it. It waits on the practice screen. */
-function close() { clock.halt(); const done = answered(st); if (done && done < st.total) me.open = { id: st.set, n: st.total, done }; else if (done) me.open = null; show("practice"); refresh(); }
 
 /* ---- moving around ---- */
-const BACK = { play: "practice", pmap: "play", time: "practice", build: "practice", done: "today", level: "done", titles: "me", practice: "today", mocks: "today", ranks: "today", me: "today", setup: "me" };
+const BACK = { time: "practice", build: "practice", done: "today", level: "done", titles: "me", practice: "today", mocks: "today", ranks: "today", me: "today", setup: "me" };
 /** The phone's back button goes one screen back instead of leaving the site. */
 function trail() { $("#say").classList.remove("on"); if (BACK[scr] && !(scr == "setup" && !me.nick) && !history.state?.in) history.pushState({ in: 1 }, ""); }
-addEventListener("popstate", () => { if (inRoom() && M.demo) { quit(); show("mocks", 560); } else if (inRoom()) { history.pushState({ in: 1 }, ""); if (scr != "mmap") show("mmap", 420); } else if (scr == "play") close(); else if (scr == "pmap") open(st.i); else if (BACK[scr] && !(scr == "setup" && !me.nick)) show(BACK[scr]); else if (scr == "today") history.back(); });
+addEventListener("popstate", () => { if (inRoom() && M.demo) endDemo(); else if (inRoom()) { history.pushState({ in: 1 }, ""); if (scr != "mmap") show("mmap", 420); } else if (BACK[scr] && !(scr == "setup" && !me.nick)) show(BACK[scr]); else if (scr == "today") history.back(); });
 function go(to) {
-  if (to == scr) return; if (scr == "play" || scr == "pmap") return close();
+  if (to == scr) return;
   if (to == "build" && scr == "practice") Object.assign(st, { subj: !me.can.m ? "e" : me.can.e ? "b" : "m", topics: [], level: "mixed", n: 10 });
   show(to); if (to == "today" || to == "ranks") refresh();
 }
@@ -382,11 +300,8 @@ live.addEventListener("input", (e) => {
   $$(".qk button", h).forEach((b) => b.classList.toggle("on", b.dataset.set == "n:" + st.n)); $("[data-mix]", h).innerHTML = mixBar(st); $("[data-less]", h).textContent = lessText(st); const b = $('[data-act="build"]', h); b.disabled = !st.n;
 });
 live.addEventListener("keydown", (e) => { if (e.key == "Enter" && e.target.matches(".num")) e.target.blur(); });
-/* On a computer: A to D or 1 to 4 answers, Enter moves on. */
-addEventListener("keydown", (e) => { if (scr != "play" || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; const h = live.lastElementChild, k = "abcde".indexOf(e.key.toLowerCase()), i = k >= 0 ? k : "12345".indexOf(e.key); if (st.picked == null && i >= 0 && e.key.length == 1) $(`[data-pick="${i}"]`, h)?.click(); else if (st.picked != null && e.key == "Enter" && document.activeElement?.tagName != "BUTTON") $('[data-act="next"]', h)?.click(); });
 live.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset;
-  if (d.pick != null) return pick(+d.pick, b);
   if (d.pickf) { const [k, v] = d.pickf.split(":"); st.f[k] = v; thump(125, 85, .07); return same(); }
   if (d.step) { st.n = Math.max(1, Math.min(999, (st.n || 0) + +d.step * (st.n >= 50 && !(st.n == 50 && d.step < 0) ? 10 : st.n >= 10 && !(st.n == 10 && d.step < 0) ? 5 : 1))); thump(d.step > 0 ? 130 : 100, 80, .07); return same(); }
   if (d.tick) { nudge(+d.tick); thump(d.tick > 0 ? 130 : 100, 80, .07); return same(); }
@@ -394,18 +309,15 @@ live.addEventListener("click", (e) => {
   if (d.topic) { const T = tops(st).map((t) => t[0]); st.topics = d.topic == "all" ? [] : st.topics.includes(d.topic) ? st.topics.filter((x) => x != d.topic) : [...st.topics, d.topic]; if (st.topics.length == T.length) st.topics = []; thump(st.topics.includes(d.topic) ? 130 : 95, 80, .07); return same(); }
   if (d.set) { const [k, v] = d.set.split(":"); st[k] = k == "n" ? +v : v; if (k == "subj") st.topics = []; if (k == "paper") { me.paper = v; call("setup", { paper: v, quiet: true }).catch(() => {}); } thump(125, 85, .07); return same(); }
   if (d.act) {
-    if (d.act == "next") return next(b);
-    if (d.act == "to") return open(+d.i, b);
-    if (d.act == "map") { if (busy) return; thump(110, 80, .08); clock.halt(); return show("pmap", 420); }
     thump(110, 70, .1);
-    if (d.act == "flag") { const q = st.qs[st.i]; return wait(b, async () => { await call("report", { set: st.set, i: q.i ?? st.i }, 1); q.told = 1; b.disabled = true; b.textContent = "Thank you. We will check it."; }); }
+    if (d.act == "flag") { const q = st.rep.qs[st.qi]; return wait(b, async () => { await call("report", { set: st.rep.set, i: st.qi }, 1); q.told = 1; b.disabled = true; b.textContent = "Thank you. We will check it."; }); }
     if (d.act == "sound") { on = !on; keep.set("sound", on); if (on) thump(150, 70, .2); return same(); }
     if (d.act == "details") return details();
     if (d.act == "out") return wait(b, async () => { await call("out"); leave(); });
     if (d.act == "go") { keep.set("pace", st.secs / st.plan.n); return begin(st.plan.kind, b); }
     if (d.act == "again") { Object.assign(st, { subj: me.last.subj, topics: me.last.topics, level: me.last.level, n: me.last.n, paper: me.last.paper }); return choose("build"); }
     if (d.act == "repeat") return begin(st.kind == "redo" && !me.redo ? "random" : st.kind, b);
-    if (d.act == "demo") return show("mdemo", 560);
+    if (d.act == "demo") return enterDemo();
     if (d.act == "mock") { st.mock = me.mocks.list.find((x) => ["back", "open"].includes(stage(x)))?.id; st.vow = false; return show(st.mock ? "mrules" : "mocks", 560); }
     return d.act == "open" ? begin("open", b) : choose(d.act);
   }
@@ -415,12 +327,14 @@ let wide = innerWidth; addEventListener("resize", () => { if (mo || document.act
 document.addEventListener("visibilitychange", () => { if (!document.hidden && token && me && NAV.includes(scr)) refresh(); });
 
 /* ---- open ---- */
-/* The mock room. Black, grey and white, no sound, no points. The rules are kept by the server: this file only shows them and reports what it sees. */
-Object.assign(WORDS, { no_mock: "This mock is not here.", mock_early: "This mock is not open yet.", mock_demo: "Do the demo mock first.", mock_late: "The doors have closed for this mock.", mock_over: "This mock is over.", other_device: "This mock is open on your other phone. Go on there, or sign out there first.", no_results: "The results are not out yet." });
-Object.assign(BACK, { mrules: "mocks", mdone: "mocks", mres: "mocks", mdemo: "mocks", mdemoend: "mocks", mrep: "mres", mall: "mres", mq: "mall" });
+/* The mock room. Black, grey and white, no sound, no points. The rules are kept by the server: this file only shows them and reports what it sees.
+   Practice and the tutorial use the same room. They have no watch: nothing is ranked, so leaving the page locks nothing. */
+Object.assign(WORDS, { no_mock: "This mock is not here.", mock_early: "This mock is not open yet.", mock_demo: "Do the 10 second tutorial first.", mock_late: "The doors have closed for this mock.", mock_over: "This mock is over.", other_device: "This mock is open on your other phone. Go on there, or sign out there first.", no_results: "The results are not out yet." });
+Object.assign(BACK, { mrules: "mocks", mdone: "mocks", mres: "mocks", mrep: "mres", mq: "mall" });
+Object.defineProperty(BACK, "mall", { get: () => (st.rep?.prac ? "done" : "mres"), enumerable: true });
 const ROOM = ["mock", "mmap", "mend"], SECS = { english: "English", gk: "General knowledge", maths: "Maths and analytical" };
 let M = null, cover = null, away = null, fsAt = 0, link = Promise.resolve();
-const inRoom = () => !!M && ROOM.includes(scr);
+const inRoom = () => !!M && ROOM.includes(scr), watched = () => inRoom() && !M.prac && !M.demo;
 /* the server's clock, so a phone with the wrong time still opens the mock at the right moment */
 const nowS = () => Date.now() + (me?.skew ?? 0), T_ = (t) => Date.parse(t);
 const at = (t, long) => new Date(t).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", ...(long ? { weekday: "short", day: "numeric", month: "short" } : {}), hour: "numeric", minute: "2-digit", hour12: true }).replace(/\b(am|pm)\b/, (x) => (x == "am" ? "a.m." : "p.m.")).replace(/ (?=[ap]\.m\.)/, "\u00a0");
@@ -436,31 +350,31 @@ const WHEN = { back: (m) => `Ends ${at(m.ends)}`, open: (m) => `Doors close ${at
 const soonV = V.mocks;
 /* Four kinds of card: a result carries the mark, a wait is dimmed, the next mock is the only filled one, later ones are outlines. */
 V.mocks = (s) => {
-  if (!me.can.mocks) return soonV(s); const ready = me.mocks?.demo, demo = (c, t, p) => bt("demo", `mk ${c}`, `<span><h2>${t}</h2><p>${p}</p></span>${ic("play")}`, `data-mk="demo"`), again = `<button class="again" data-mk="demo">Do the demo mock again</button>`;
-  if (!mocks().length) { const x = document.createElement("template"); x.innerHTML = soonV(s); x.content.querySelector("[data-m=m4]").outerHTML = ready ? again : demo("u", "Do the demo mock", "4 minutes. You need it before your first mock."); return x.innerHTML; }
+  if (!me.can.mocks) return soonV(s); const ready = me.mocks?.demo, demo = (c, t, p) => bt("demo", `mk ${c}`, `<span><h2>${t}</h2><p>${p}</p></span>${ic("play")}`, `data-mk="demo"`), again = `<button class="again" data-mk="demo">See the tutorial again</button>`;
+  if (!mocks().length) { const x = document.createElement("template"); x.innerHTML = soonV(s); x.content.querySelector("[data-m=m4]").outerHTML = ready ? again : demo("u", "See the tutorial", "10 seconds. You need it before your first mock."); return x.innerHTML; }
   const L_ = mocks(), hot = L_.find((m) => ["back", "open"].includes(stage(m))) ?? L_.find((m) => stage(m) == "soon");
-  return `<div class="v n s-hub">${hud(s)}<h1 class="title" style="margin:2px 4px">Mocks</h1>${ready ? "" : demo("w hi", "Demo mock first", "4 minutes. Do it once.")}${L_.map((m) => {
+  return `<div class="v n s-hub">${hud(s)}<h1 class="title" style="margin:2px 4px">Mocks</h1>${ready ? "" : demo("w hi", "Tutorial first", "10 seconds. Do it once.")}${L_.map((m) => {
     const k = stage(m), next = m == hot, big = next && ready, off = ["done", "missed"].includes(k), look = next ? `${k == "soon" ? "u" : "r"} ${big ? "hi" : ""}` : k == "results" ? "d" : off ? "d wt" : "d lt";
     return bl("mk" + m.id, `mk one ${look}`, `<span><${big ? "h2" : "h3"}>${esc(m.title)}</${big ? "h2" : "h3"}><p>${STAGE[k](m)}</p></span>${off ? ic("clock") : ic("play")}`, off ? "" : `data-mk="${k == "results" ? "res" : "rules"}" data-id="${m.id}"`, off ? "div" : "button");
   }).join("")}${ready ? again : ""}</div>${nav("mocks")}`;
 };
 V.mrules = (s) => {
   const m = mockOf(s.mock), k = stage(m), R = [[`${m.mins == 60 ? "One hour" : `${m.mins} minutes`}, same for everyone`, `It ends at ${at(m.ends)}, even if you start late.`], ["Leave the page and that question locks", "A call or a message counts too, so turn on Do Not Disturb. Leave a 4th time and you get no rank."], ["One phone, one try", "Your name is on every question. We also check your timing and compare it with your practice."], ["Wrong costs half a mark", "Right is 1, blank is 0. You can go back and change answers."]];
-  return `<div class="v k s-rules"><div class="hud">${rnd("mocks")}<b style="font-size:16px">${WHEN[k]?.(m) ?? ""}</b></div><h1 class="title">${esc(m.title)}</h1>${R.map(([h, p], i) => bl("ru" + i, "d", `<h3>${h}</h3><p>${p}</p>`)).join("")}${bt("vow", `${s.vow ? "w" : "d"} vow`, `<i class="tick">${s.vow ? `<svg class="ic" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>` : ""}</i><span>I will do this alone. No AI, no notes, no help.</span>`, `data-mk="vow" role="checkbox" aria-checked="${!!s.vow}"`)}${me.mocks.demo || k == "back" ? "" : `<button class="btn" data-m="card" data-mk="demo">Do the demo first</button>`}<button class="btn" ${me.mocks.demo || k == "back" ? "" : "hidden"} data-m="card" data-mk="go" ${s.vow && k != "soon" ? "" : "disabled"}>${k == "soon" ? `Opens in <span data-till style="margin-left:.3em">${mmss(T_(m.opens) - nowS())}</span>` : k == "back" ? "Go back in" : "Start the mock"}</button></div>`;
+  return `<div class="v k s-rules"><div class="hud">${rnd("mocks")}<b style="font-size:16px">${WHEN[k]?.(m) ?? ""}</b></div><h1 class="title">${esc(m.title)}</h1>${R.map(([h, p], i) => bl("ru" + i, "d", `<h3>${h}</h3><p>${p}</p>`)).join("")}${bt("vow", `${s.vow ? "w" : "d"} vow`, `<i class="tick">${s.vow ? `<svg class="ic" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>` : ""}</i><span>I will do this alone. No AI, no notes, no help.</span>`, `data-mk="vow" role="checkbox" aria-checked="${!!s.vow}"`)}${me.mocks.demo || k == "back" ? "" : `<button class="btn" data-m="card" data-mk="demo">See the tutorial first</button>`}<button class="btn" ${me.mocks.demo || k == "back" ? "" : "hidden"} data-m="card" data-mk="go" ${s.vow && k != "soon" ? "" : "disabled"}>${k == "soon" ? `Opens in <span data-till style="margin-left:.3em">${mmss(T_(m.opens) - nowS())}</span>` : k == "back" ? "Go back in" : "Start the mock"}</button></div>`;
 };
-const tl = () => Math.max(0, M.end - Date.now()), mclk = () => `<div class="clk ${tl() < 3e5 ? "low" : ""}" data-t="clk" role="timer" aria-label="Time left">${ic("clock")}<b>${mmss(tl())}</b></div>`;
+const tl = () => Math.max(0, M.hold ?? M.end - Date.now()), low_ = () => tl() < (M.prac ? Math.min(3e5, Math.max(1e4, M.secs * 150)) : 3e5), mclk = () => M.demo ? `<button class="exit ${M.told ? "on" : ""}" data-mk="exit">${M.told ? "Done" : "Exit tutorial"}</button>` : `<div class="clk ${low_() ? "low" : ""}" data-t="clk" role="timer" aria-label="Time left">${ic("clock")}<b>${mmss(tl())}</b></div>`;
 const saved = () => (M.wait.size ? (M.off ? "No internet. Still trying" : "Saving") : "Saved");
 /* Questions are drawn inside a sealed box: copy tools and page readers that grab the page's text find nothing. */
 V.mock = () => {
   const q = M.qs[M.i], x = M.map[M.i], n = M.map.length, z = q.q.length + (q.p?.length ?? 0), f = z < 70 ? 30 : z < 130 ? 25 : z < 220 ? 21 : z < 340 ? 18 : 16, sm = short(q);
   sealed = { p: q.p ?? "", q: q.q, ...Object.fromEntries(q.o.map((t, i) => ["o" + i, t])) };
-  return `<div class="v s-play s-mock"><div class="hud"><button class="rnum" data-mk="map" data-t="who" aria-label="All questions">${M.i + 1} of ${n}${ic("today").replace(/d="[^"]+"/, GRID)}</button>${mclk()}</div><div class="rw mu"><span>${SECS[x.s]}</span><span data-saved>${saved()}</span></div>${bl("card", "d qc", `${q.p ? `<p class="qt psg" data-seal="p" style="--f:${Math.min(f, 17)}px"></p>` : ""}<p class="qt" data-seal="q" style="--f:${f}px"></p>`)}<div class="opts ${sm ? "og" : ""}" style="--o:${Math.max(16, Math.min(25, Math.floor(200 / word(q.o))))}px">${q.o.map((_, i) => bt("o" + i, `opt ${x.a == i ? "w" : "d"}`, `<em>${"ABCDE"[i]}</em><span data-seal="o${i}"></span>`, `data-mk="pick" data-i="${i}" data-f="o${i}" aria-pressed="${x.a == i}" ${x.l ? "disabled" : ""}`)).join("")}</div>${x.l ? `<p class="less">Locked, because you left the page here.</p>` : ""}<div class="two ft"><button class="btn q" data-mk="to" data-i="${M.i - 1}" ${M.i ? "" : "disabled"}>Back</button><button class="btn" data-mk="${M.i + 1 < n ? "to" : "map"}" data-i="${M.i + 1}">${M.i + 1 < n ? (x.a == null && !x.l ? "Skip" : "Next") : "All questions"}</button></div></div>`;
+  return `<div class="v s-play s-mock"><div class="hud"><button class="rnum" data-mk="map" data-t="who" aria-label="All questions">${M.i + 1} of ${n}${ic("today").replace(/d="[^"]+"/, GRID)}</button>${mclk()}</div><div class="rw mu"><span>${SECS[x.s]}</span><span data-saved>${M.demo ? "" : saved()}</span></div>${bl("card", "d qc", `${q.p ? `<p class="qt psg" data-seal="p" style="--f:${Math.min(f, 17)}px"></p>` : ""}<p class="qt" data-seal="q" style="--f:${f}px"></p>`)}<div class="opts ${sm ? "og" : ""}" style="--o:${Math.max(16, Math.min(25, Math.floor(200 / word(q.o))))}px">${q.o.map((_, i) => bt("o" + i, `opt ${x.a == i ? "w" : "d"}`, `<em>${"ABCDE"[i]}</em><span data-seal="o${i}"></span>`, `data-mk="pick" data-i="${i}" data-f="o${i}" aria-pressed="${x.a == i}" ${x.l ? "disabled" : ""}`)).join("")}</div>${x.l ? `<p class="less">Locked, because you left the page here.</p>` : ""}<div class="two ft"><button class="btn q" data-mk="to" data-i="${M.i - 1}" ${M.i ? "" : "disabled"}>Back</button><button class="btn" data-mk="${M.i + 1 < n ? "to" : "map"}" data-i="${M.i + 1}">${M.i + 1 < n ? (x.a == null && !x.l ? "Skip" : "Next") : "All questions"}</button></div></div>`;
 };
 V.mmap = () => {
   const by = [...new Set(M.map.map((x) => x.s))], done = M.map.filter((x) => x.a != null).length;
-  return `<div class="v s-map"><div class="hud"><h1 class="title">${done} of ${M.map.length}</h1>${mclk()}</div><div class="tops">${by.map((k) => `<h3>${SECS[k]}</h3><div class="cells">${M.map.map((x, i) => (x.s == k ? `<button class="${x.a != null ? "on" : ""} ${x.l ? "lk" : ""} ${i == M.i ? "me" : ""}" data-mk="to" data-i="${i}" aria-label="Question ${i + 1}, ${x.a != null ? "answered" : "blank"}${x.l ? ", locked" : ""}">${i + 1}</button>` : "")).join("")}</div>`).join("")}</div><p class="less">White is answered. Crossed out is locked.</p><div class="two"><button class="btn q" data-mk="end">Finish</button><button class="btn" data-mk="to" data-i="${M.i}">Carry on</button></div></div>`;
+  return `<div class="v s-map"><div class="hud"><h1 class="title">${done} of ${M.map.length}</h1>${mclk()}</div><div class="tops">${by.map((k) => `<h3>${SECS[k]}</h3><div class="cells">${M.map.map((x, i) => (x.s == k ? `<button class="${x.a != null ? "on" : ""} ${x.l ? "lk" : ""} ${i == M.i ? "me" : ""}" data-mk="to" data-i="${i}" aria-label="Question ${i + 1}, ${x.a != null ? "answered" : "blank"}${x.l ? ", locked" : ""}">${i + 1}</button>` : "")).join("")}</div>`).join("")}</div>${M.demo ? `<div class="told" role="status">Now you can jump to any question you want.</div>` : `<p class="less">${M.prac ? "White is answered. Dark is blank." : "White is answered. Crossed out is locked."}</p><div class="two"><button class="btn q" data-mk="end">Finish</button><button class="btn" data-mk="to" data-i="${M.i}">Carry on</button></div>`}</div>`;
 };
-V.mend = () => { const b = M.map.filter((x) => x.a == null).length; return `<div class="v s-end"><div class="hud"><span></span>${mclk()}</div>${bl("card", "d", `<h2>Finish the mock?</h2><p style="margin-top:12px;font-size:19px">${b ? `${few(b, "question")} still blank.` : "Every question is answered."} You can't come back in after this.</p>`, `style="flex:1;justify-content:center"`)}<div class="two"><button class="btn q" data-mk="finish">Finish</button><button class="btn" data-mk="to" data-i="${M.i}">Carry on</button></div></div>`; };
+V.mend = () => { const b = M.map.filter((x) => x.a == null).length; return `<div class="v s-end"><div class="hud"><span></span>${mclk()}</div>${bl("card", "d", `<h2>Finish the ${M.prac ? "practice" : "mock"}?</h2><p style="margin-top:12px;font-size:19px">${b ? `${few(b, "question")} still blank.` : "Every question is answered."} ${M.prac ? "You see your result and every answer next." : "You can't come back in after this."}</p>`, `style="flex:1;justify-content:center"`)}${M.prac ? `<button class="again" data-mk="later">${b < M.map.length ? "Stop here and finish it later" : "Leave without answering"}</button>` : ""}<div class="two"><button class="btn q" data-mk="finish">Finish</button><button class="btn" data-mk="to" data-i="${M.i}">Carry on</button></div></div>`; };
 V.mdone = (s) => { const m = mockOf(s.mock); return `<div class="v s-end">${bl("card", "u", `<h2 style="font-size:52px;letter-spacing:-.045em">Handed in</h2><p style="margin-top:12px;font-size:19px">${m?.results ? `Your result and the ranking open ${at(m.results, 1)}.` : "Your result and the ranking open here soon. We tell you on WhatsApp."}</p>`, `style="flex:1;justify-content:center"`)}<button class="btn" data-go="mocks">Done</button></div>`; };
 const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
 V.mres = (s) => {
@@ -504,27 +418,27 @@ function pages(R) {
 }
 V.mrep = (s) => { const P = pages(s.rep), i = Math.min(s.pg, P.length - 1), [k, c, h, pic, foot, extra = ""] = P[i] ?? ["none", "d", "Nothing to report yet", "", ""], last = i >= P.length - 1; return `<div class="v s-rep"><div class="hud">${rnd("mres", "x")}<div class="stp">${P.map((_, j) => `<b class="${j <= i ? "on" : ""}"></b>`).join("")}</div></div>${bl("card", `${c} story p-${k}`, `<h2>${h}</h2><div class="pic">${pic}</div>${foot ? `<p class="ft_">${foot}</p>` : ""}${extra}`)}<div class="two ft"><button class="btn q" data-mk="pg" data-i="${i - 1}" ${i ? "" : "disabled"}>Back</button>${last ? (s.rep.qs.length ? `<button class="btn" data-mk="all">Every answer</button>` : `<button class="btn" data-go="mres">Done</button>`) : `<button class="btn" data-mk="pg" data-i="${i + 1}">Next</button>`}</div></div>`; };
 const kindOf = (x) => (x.me == null ? "b" : x.me === x.a ? "r" : "w"), picked_ = () => st.rep.qs.map((x, i) => [x, i]).filter(([x]) => st.show == "all" || kindOf(x) == st.show);
-V.mall = (s) => { const q = s.rep.qs, n = (k) => q.filter((x) => kindOf(x) == k).length, by = [...new Set(q.map((x) => x.s))], L_ = picked_(); return `<div class="v s-all"><div class="hud">${rnd("mres")}<b style="font-size:18px">${esc(s.rep.title)}</b></div><h1 class="title">Every answer</h1>${seg("show", [["w", `${n("w")} wrong`], ["b", `${n("b")} blank`], ["r", `${n("r")} right`], ["all", "All"]], s.show, "four")}<div class="tops">${by.map((k) => { const z = L_.filter(([x]) => x.s == k); return z.length ? `<h3>${SECS[k]}</h3><div class="cells">${z.map(([x, i]) => `<button class="k-${kindOf(x)}" data-mk="q" data-i="${i}" aria-label="Question ${i + 1}, ${{ r: "right", w: "wrong", b: "blank" }[kindOf(x)]}">${i + 1}</button>`).join("")}</div>` : ""; }).join("") || `<p class="mu" style="padding:12px 4px">Nothing here.</p>`}</div><p class="less">Tap a number to see the question, the right answer and why.</p></div>`; };
+V.mall = (s) => { const q = s.rep.qs, home_ = s.rep.prac ? "done" : "mres", n = (k) => q.filter((x) => kindOf(x) == k).length, by = [...new Set(q.map((x) => x.s))], L_ = picked_(); return `<div class="v s-all"><div class="hud">${rnd(home_)}<b style="font-size:18px">${esc(s.rep.title)}</b></div><h1 class="title">Every answer</h1>${seg("show", [["w", `${n("w")} wrong`], ["b", `${n("b")} blank`], ["r", `${n("r")} right`], ["all", "All"]], s.show, "four")}<div class="tops">${by.map((k) => { const z = L_.filter(([x]) => x.s == k); return z.length ? `<h3>${SECS[k]}</h3><div class="cells">${z.map(([x, i]) => `<button class="k-${kindOf(x)}" data-mk="q" data-i="${i}" aria-label="Question ${i + 1}, ${{ r: "right", w: "wrong", b: "blank" }[kindOf(x)]}">${i + 1}</button>`).join("")}</div>` : ""; }).join("") || `<p class="mu" style="padding:12px 4px">Nothing here.</p>`}</div><p class="less">Tap a number to see the question, the right answer and why.</p></div>`; };
 V.mq = (s) => {
   const i = s.qi, x = s.rep.qs[i], k = kindOf(x), L_ = picked_().map((y) => y[1]), j = L_.indexOf(i), z = x.q.length + (x.p?.length ?? 0), f = z < 70 ? 28 : z < 130 ? 24 : z < 220 ? 20 : z < 340 ? 17 : 16, A = "ABCDE", sm = short(x), go = (n, t, q) => `<button class="btn ${q}" data-mk="q" data-i="${n}" ${n == null ? "disabled" : ""}>${t}</button>`, right = bl("o" + x.a, "g", `<small>${k == "r" ? "You chose" : "It is"} ${A[x.a]}</small><span>${esc(x.o[x.a])}</span>`);
-  return `<div class="v s-play s-mq"><div class="hud">${rnd(BACK.mq)}<b style="font-size:18px">Question ${i + 1}</b></div><div class="rw mu"><span>${cap(nameOf(x.k))}</span><span>${s.rep.mine.online ? inMin(x.ms) : ""}</span></div>${bl("card", "u qc sh", `${x.p ? `<p class="qt psg" style="--f:16px;color:#000!important">${esc(x.p)}</p>` : ""}<p class="qt" style="--f:${f}px">${esc(x.q)}</p>`)}<div class="two pr ${sm ? "" : "lg"}" style="--o:${word([x.o[x.me ?? x.a], x.o[x.a]]) > 9 ? 16 : 19}px">${k == "w" ? bl("o" + x.me, "r", `<small>You chose ${A[x.me]}</small><span>${esc(x.o[x.me])}</span>`) : k == "b" ? bl("ob", "d", `<small>${x.l ? "Locked" : "You left it"}</small><span>Blank</span>`) : ""}${right}</div>${bl("panel", "d ans", `<h2>${{ r: "Right, plus 1", w: "Wrong, minus half", b: "Blank, 0" }[k]}</h2><div class="ex">${esc(x.x || "No explanation for this one yet.").replace(/\n/g, "<br>")}</div>`)}<div class="two ft">${go(L_[j - 1], "Back", "q")}${go(L_[j + 1], "Next", "")}</div></div>`;
+  return `<div class="v s-play s-mq"><div class="hud">${rnd(BACK.mq)}<b style="font-size:18px">Question ${i + 1}</b></div><div class="rw mu"><span>${cap(nameOf(x.k))}</span><span>${s.rep.prac || s.rep.mine.online ? inMin(x.ms) : ""}</span></div>${bl("card", "u qc sh", `${x.p ? `<p class="qt psg" style="--f:16px;color:#000!important">${esc(x.p)}</p>` : ""}<p class="qt" style="--f:${f}px">${esc(x.q)}</p>`)}<div class="two pr ${sm ? "" : "lg"}" style="--o:${word([x.o[x.me ?? x.a], x.o[x.a]]) > 9 ? 16 : 19}px">${k == "w" ? bl("o" + x.me, "r", `<small>You chose ${A[x.me]}</small><span>${esc(x.o[x.me])}</span>`) : k == "b" ? bl("ob", "d", `<small>${x.l ? "Locked" : "You left it"}</small><span>Blank</span>`) : ""}${right}</div>${bl("panel", "d ans", `<h2>${{ r: "Right, plus 1", w: "Wrong, minus half", b: "Blank, 0" }[k]}</h2><div class="ex">${s.rep.prac ? `${why(x)}<button class="flag" data-act="flag" ${x.told ? "disabled" : ""}>${x.told ? "Thank you. We will check it." : "Something is wrong here"}</button>` : esc(x.x || "No explanation for this one yet.").replace(/\n/g, "<br>")}</div>`)}<div class="two ft">${go(L_[j - 1], "Back", "q")}${go(L_[j + 1], "Next", "")}</div></div>`;
 };
 
 /* ---- talking to the server ---- */
-const line_ = (f) => (link = link.catch(() => {}).then(f)), nap_ = (ms) => new Promise((r) => setTimeout(r, ms));
+const line_ = (f) => (link = link.catch(() => {}).then(f));
 function note(off) { if (!M) return; M.off = off; const e = $("[data-saved]", live.lastElementChild); if (e) e.textContent = saved(); }
 const tune = (left) => { if (M && left != null) M.end = Date.now() + left; };
 /** Sends waiting answers one after another, and opens a question with the last one. Answers are tried again until they arrive. */
-const save = (open) => M?.demo ? Promise.resolve({}) : line_(async () => {
+const save = (open) => M?.demo ? Promise.resolve({}) : M?.prac ? store() : line_(async () => {
   const m = M; for (;;) {
     if (!m || M != m) return; const [i, p] = m.wait.entries().next().value ?? [], last = m.wait.size <= 1;
     try {
       const r = await call("mock_save", { mock: m.id, ...(i != null ? { i, pick: p } : {}), ...(last && open != null ? { open } : {}) }); tune(r.left);
       if (i != null) { if (m.wait.get(i) === p) m.wait.delete(i); if (!r.ok) m.map[i].l = true; } note(false); if (last) return r;
-    } catch (e) { if (e.code != "offline") throw e; note(true); if (open != null) throw e; await nap_(2500); }
+    } catch (e) { if (e.code != "offline") throw e; note(true); if (open != null) throw e; await nap(2500); }
   }
 });
-function trouble(e) { if (e?.code == "mock_over") return closeRoom(); if (["other_device", "no_mock", "signed_out"].includes(e?.code)) { quit(); if (token) show("mocks"); } fail(e); }
+function trouble(e) { if (["mock_over", "time_up"].includes(e?.code)) return closeRoom(); if (M?.prac && ["no_set", "wrong_place", "signed_out"].includes(e?.code)) { quit(); if (token) { show("practice"); refresh(); } return fail(e); } if (["other_device", "no_mock", "signed_out"].includes(e?.code)) { quit(); if (token) show("mocks"); } fail(e); }
 async function enterMock(btn) {
   const id = st.mock; full();
   await wait(btn, async () => {
@@ -534,32 +448,32 @@ async function enterMock(btn) {
   if (!M && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 async function openQ(i, btn) {
-  if (!M || busy) return; if (M.qs[i]) { M.i = i; show("mock", 340); return save(i).catch(trouble); }
+  if (M?.prac) return goTo(i, btn); if (!M || busy) return; if (M.qs[i]) { M.i = i; show("mock", 340); return save(i).catch(trouble); }
   busy = true; btn?.classList.add("wait"); try { const r = await save(i); if (!M) return; M.qs[i] = r.q; M.i = i; busy = false; if (inRoom()) show("mock", 340); } catch (e) { trouble(e); } finally { busy = false; btn?.classList.remove("wait"); }
 }
-function choosePick(i) { const x = M.map[M.i]; if (x.l) return; x.a = x.a == i ? null : i; if (M.demo) { M.picks++; return same(); } M.wait.set(M.i, x.a); same(); save().catch(trouble); }
+function choosePick(i) { const x = M.map[M.i]; if (x.l) return; x.a = x.a == i ? null : i; if (M.demo) return same(); if (M.prac) lap(); M.wait.set(M.i, x.a); same(); save().catch(trouble); }
 /** Time over, or the student pressed finish. */
 async function closeRoom() {
-  if (!M || M.closing) return; if (M.demo) return endDemo(); M.closing = true; const id = M.id; st.mock = id; live.lastElementChild.style.pointerEvents = "none";
-  for (let k = 0; k < 40; k++) try { await Promise.race([save().catch(() => {}), nap_(3000)]); take(await call("mock_end", { mock: id })); break; } catch (e) { if (e.code != "offline") { try { take(await call("home", {}, 2)); } catch {} break; } note(true); await nap_(3000); }
+  if (!M || M.closing) return; if (M.demo) return endDemo(); if (M.prac) return handIn(); M.closing = true; const id = M.id; st.mock = id; live.lastElementChild.style.pointerEvents = "none";
+  for (let k = 0; k < 40; k++) try { await Promise.race([save().catch(() => {}), nap(3000)]); take(await call("mock_end", { mock: id })); break; } catch (e) { if (e.code != "offline") { try { take(await call("home", {}, 2)); } catch {} break; } note(true); await nap(3000); }
   quit(); if (token) show("mdone", 560);
 }
-function quit() { M = null; coachOff(); guard(false); mark(null); uncover(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+function quit() { M = null; pointOff(); guard(false); mark(null); uncover(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
 
 /* ---- the watch ---- */
 /** The student's own name over everything, so a photo that gets passed around says whose it is. */
 function mark(t) { $("#wm")?.remove(); if (!t) return; const e = document.createElement("div"); e.id = "wm"; e.setAttribute("aria-hidden", "true"); e.innerHTML = rep(90, () => `<span>${esc(t)}</span>`); document.body.append(e); }
-const saw = (kind, ref = Date.now(), ms = 0) => M?.demo ? Promise.resolve(demoSaw(kind)) : call("mock_saw", { mock: M.id, kind, ref, ms }, 2).then((r) => { if (M && ["hidden", "blur"].includes(kind)) { M.leaves = r.leaves; if (M.map[r.i]) M.map[r.i].l = true; } return r; }).catch((e) => { if (e.code == "mock_over") closeRoom(); });
+const saw = (kind, ref = Date.now(), ms = 0) => call("mock_saw", { mock: M.id, kind, ref, ms }, 2).then((r) => { if (M && ["hidden", "blur"].includes(kind)) { M.leaves = r.leaves; if (M.map[r.i]) M.map[r.i].l = true; } return r; }).catch((e) => { if (e.code == "mock_over") closeRoom(); });
 function cover_(h, p, b, f) { uncover(); cover = document.createElement("div"); cover.id = "cov"; cover.innerHTML = h ? `<div><h2>${h}</h2><p>${p}</p>${b ? `<button class="btn">${b}</button>` : ""}</div>` : ""; document.body.append(cover); if (f) $("button", cover)?.addEventListener("click", f); }
 function uncover() { cover?.remove(); cover = null; }
 function full() { const d = document.documentElement; if (!document.fullscreenEnabled || document.fullscreenElement) return Promise.resolve(); fsAt = Date.now(); return d.requestFullscreen({ navigationUI: "hide" }).catch(() => { fsAt = -1; }); }
 function gone(kind) {
-  if (!inRoom() || M.closing) return; if (away) { if (kind == "hidden" && away.kind == "blur" && !away.sent) { away.kind = kind; tell(); } return; }
+  if (!watched() || M.closing) return; if (away) { if (kind == "hidden" && away.kind == "blur" && !away.sent) { away.kind = kind; tell(); } return; }
   if (kind == "blur" && Date.now() - fsAt < 2500) return; away = { at: Date.now(), kind, sent: false }; cover_();
   if (kind == "hidden") tell(); else away.timer = setTimeout(tell, 1200);
 }
 /** Sent at once, in a way that still arrives while the page is closing. */
-function tell() { if (!away || away.sent || !M) return; away.sent = true; clearTimeout(away.timer); if (M.demo) return; try { navigator.sendBeacon(API, JSON.stringify({ a: "mock_saw", t: token, mock: M.id, kind: away.kind, ref: away.at, ms: 0 })); } catch {} }
+function tell() { if (!away || away.sent || !M) return; away.sent = true; clearTimeout(away.timer); try { navigator.sendBeacon(API, JSON.stringify({ a: "mock_saw", t: token, mock: M.id, kind: away.kind, ref: away.at, ms: 0 })); } catch {} }
 async function back() {
   if (!away) return; const a = away; clearTimeout(a.timer); away = null; if (!inRoom()) return uncover(); if (!a.sent) return uncover(), check();
   cover_("Welcome back", "One moment.", "", null); const r = await saw(a.kind, a.at, Date.now() - a.at); if (!M || M.closing) return uncover(); if (r) M.leaves = r.leaves; const n = r?.i ?? M.i, over = M.leaves > M.max;
@@ -567,19 +481,19 @@ async function back() {
 }
 /** Split screen and leaving full screen: the question hides until it is put right. */
 function check() {
-  if (!inRoom() || away || M.closing) return; const touch = navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 900, tall = innerHeight >= innerWidth, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), sw = tall ? a : b, sh = tall ? b : a;
+  if (!watched() || away || M.closing) return; const touch = navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 900, tall = innerHeight >= innerWidth, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), sw = tall ? a : b, sh = tall ? b : a;
   if (touch && (innerWidth < sw * .8 || innerHeight < sh * .55)) { if (M.bad != "split") saw("split"); M.bad = "split"; return cover_("Use the whole screen", "Close the other app or the split screen. The clock is running."); }
   if (document.fullscreenEnabled && !document.fullscreenElement && fsAt > 0 && Date.now() - fsAt > 1500) { if (M.bad != "full") saw("full"); M.bad = "full"; return cover_("Back to full screen", "The mock stays in full screen. The clock is running.", "Full screen", () => full().then(() => { M && (M.bad = null); uncover(); if (fsAt < 0) return; })); }
   if (M.bad) { M.bad = null; uncover(); }
 }
-const no = (e) => { if (!inRoom()) return; e.preventDefault(); if (["copy", "cut"].includes(e.type)) saw("copy"); }, NOTE = (e) => { if (!inRoom()) return; const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey; if (k == "printscreen" || (c && k == "p") || (e.metaKey && e.shiftKey && "345".includes(k))) saw("print"); if (k == "f12" || (c && "cxpsaufg".includes(k)) || k == "printscreen") { if (c && "cx".includes(k)) saw("copy"); e.preventDefault(); e.stopPropagation(); } };
+const no = (e) => { if (!watched()) return; e.preventDefault(); if (["copy", "cut"].includes(e.type)) saw("copy"); }, NOTE = (e) => { if (!watched()) return; const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey; if (k == "printscreen" || (c && k == "p") || (e.metaKey && e.shiftKey && "345".includes(k))) saw("print"); if (k == "f12" || (c && "cxpsaufg".includes(k)) || k == "printscreen") { if (c && "cx".includes(k)) saw("copy"); e.preventDefault(); e.stopPropagation(); } };
 let beat = null, wake = null;
 const awake = () => navigator.wakeLock?.request("screen").then((w) => (wake = w)).catch(() => {});
-function guard(on_) { document.body.classList.toggle("room", on_); clearInterval(beat); wake?.release?.().catch(() => {}); wake = null; away = null; if (!on_) return; awake(); let n = 0; beat = setInterval(() => { if (!M) return; n++; const e = $(".clk", live.lastElementChild), t = mmss(tl()); if (e) { const b = $("b", e); if (b.textContent != t) b.textContent = t; e.classList.toggle("low", tl() < 3e5); } if (!tl()) return closeRoom(); if (n % 80 == 0 && !M.demo && !M.wait.size) line_(() => call("mock_save", { mock: M.id })).then((r) => { tune(r?.left); note(false); }).catch((x) => (x?.code == "offline" ? note(true) : trouble(x))); }, 250); }
+function guard(on_) { document.body.classList.toggle("room", on_); clearInterval(beat); wake?.release?.().catch(() => {}); wake = null; away = null; if (!on_) return; if (!M.demo) awake(); let n = 0; beat = setInterval(() => { if (!M) return; n++; const e = $(".clk", live.lastElementChild), t = mmss(tl()); if (e) { const b = $("b", e); if (b.textContent != t) b.textContent = t; e.classList.toggle("low", low_()); } if (!tl()) return closeRoom(); if (n % 80 == 0 && !M.demo && !M.prac && !M.wait.size) line_(() => call("mock_save", { mock: M.id })).then((r) => { tune(r?.left); note(false); }).catch((x) => (x?.code == "offline" ? note(true) : trouble(x))); }, 250); }
 for (const t of ["copy", "cut", "contextmenu", "selectstart", "dragstart", "beforeprint"]) document.addEventListener(t, no, true);
 addEventListener("keydown", NOTE, true); addEventListener("blur", () => gone("blur")); addEventListener("focus", () => { if (!document.hidden) back(); });
 document.addEventListener("visibilitychange", () => (document.hidden ? gone("hidden") : (back(), M && awake()))); addEventListener("pagehide", () => gone("hidden")); addEventListener("resize", () => setTimeout(check, 300)); document.addEventListener("fullscreenchange", () => setTimeout(check, 1600));
-addEventListener("beforeunload", (e) => { if (inRoom() && !M.demo && !M.closing) e.preventDefault(); });
+addEventListener("beforeunload", (e) => { if (watched() && !M.closing) e.preventDefault(); });
 /* waiting for the doors to open */
 setInterval(() => { if (scr != "mrules" || busy || mo) return; const m = mockOf(st.mock), e = $("[data-till]", live.lastElementChild); if (!m || !e) return; if (stage(m) == "soon") e.textContent = mmss(T_(m.opens) - nowS()); else same(); }, 500);
 
@@ -587,90 +501,96 @@ live.addEventListener("click", (e) => {
   const b = e.target.closest("[data-mk]"); if (!b || b.disabled) return; const k = b.dataset.mk;
   if (k == "rules") { st.mock = +b.dataset.id; st.vow = false; return show("mrules", 560); }
   if (k == "res") return wait(b, async () => { st.res = await call("mock_result", { mock: +b.dataset.id }); st.res.id = +b.dataset.id; const h = show("mres", 560); $("[data-mine]", h)?.scrollIntoView({ block: "center" }); });
-  if (k == "demo") return show("mdemo", 560); if (k == "demogo") return enterDemo(); if (k == "demodone") return leaveDemo(b);
-  if (k == "rep" || k == "all") return wait(b, async () => { if (st.rep?.id != st.res.id) st.rep = await call("mock_report", { mock: st.res.id }); st.pg = 0; st.show ??= "w"; show(k == "rep" ? "mrep" : "mall", 560); });
+  if (k == "demo") return enterDemo(); if (k == "review") return review(b);
+  if (k == "all" && st.rep?.prac) return show("mall", 560); if (k == "rep" || k == "all") return wait(b, async () => { if (st.rep?.id != st.res.id) st.rep = await call("mock_report", { mock: st.res.id }); st.pg = 0; st.show ??= "w"; show(k == "rep" ? "mrep" : "mall", 560); });
   if (k == "pg") { st.pg = +b.dataset.i; return show("mrep", 460); }
-  if (k == "q") { st.qi = +b.dataset.i; if (b.dataset.show) st.show = b.dataset.show; BACK.mq = scr == "mq" ? BACK.mq : scr; return show("mq", scr == "mq" ? 340 : 480); }
+  if (k == "q") { const i = +b.dataset.i, open_ = () => { st.qi = i; if (b.dataset.show) st.show = b.dataset.show; BACK.mq = scr == "mq" ? BACK.mq : scr; show("mq", scr == "mq" ? 340 : 480); }; if (!st.rep.prac || st.rep.qs[i].q) { open_(); if (st.rep.prac) explain(i).catch(() => {}); return; } return wait(b, async () => { await explain(i); open_(); }); }
   if (k == "fix") return choose("fix");
   if (k == "vow") { st.vow = !st.vow; return same(); }
   if (k == "go") return enterMock(b);
   if (!M || M.closing) return;
-  if (k == "pick") return choosePick(+b.dataset.i); if (k == "to") return openQ(+b.dataset.i, b); if (k == "map") return show("mmap", 420); if (k == "end") return show("mend", 420); if (k == "finish") return closeRoom();
+  if (k == "pick") return choosePick(+b.dataset.i); if (k == "to") return openQ(+b.dataset.i, b); if (k == "exit") return endDemo(); if (k == "map") { if (M.demo) told(); if (M.prac) lap(); return show("mmap", 420); } if (k == "later") return leaveSet(b); if (k == "end") return show("mend", 420); if (k == "finish") return closeRoom();
 });
 
-/* ---- the demo mock ----
-   The real room with 12 easy questions that live here, not on the server, and a coach that shows one thing at a time. Nothing in it is saved, only that it was finished. */
-const DEMO = {
-  english: [["What is the opposite of \"early\"?", ["soon", "late", "first", "quick"], 1], ["She has lived here ___ 2019.", ["for", "by", "since", "from"], 2], ["Which sentence is correct?", ["He does not like tea.", "He do not like tea.", "He does not likes tea.", "He not like tea."], 0], ["What does \"once in a blue moon\" mean?", ["every month", "at night", "very often", "very rarely"], 3]],
-  gk: [["What is the capital of Bangladesh?", ["Khulna", "Sylhet", "Dhaka", "Rajshahi"], 2], ["How many players does a football team have on the field?", ["9", "11", "10", "12"], 1], ["Which planet is closest to the Sun?", ["Mercury", "Venus", "Mars", "Earth"], 0]],
-  maths: [["What is 25% of 80?", ["15", "25", "40", "20"], 3], ["If x + 7 = 15, what is x?", ["8", "7", "22", "9"], 0], ["What comes next?\n3, 6, 12, 24, ...", ["36", "30", "48", "27"], 2], ["One pen costs 15 taka. How much do 6 pens cost?", ["75 taka", "90 taka", "80 taka", "96 taka"], 1], ["What is the average of 4, 8 and 12?", ["6", "12", "24", "8"], 3]],
-};
-const inQ = (i) => scr == "mock" && M.i == i, last_ = ".ft .btn:last-child";
-/* t: what the ring is around. on: when the step may show. act: what the student may tap. ok: when it is done. Without act there is a button. */
-const LESSON = [
-  { on: () => inQ(0), t: ".clk", h: "Your time", p: "A real mock is 60 minutes. It ends at the same moment for everyone, and it never pauses." },
-  { on: () => inQ(0), t: ".qc", h: "One question at a time", p: "Your name sits across it. If someone shares a photo, we know whose phone it came from." },
-  { on: () => inQ(0), t: ".opts", h: "Tap an answer", p: "Any one you like.", act: "[data-mk=pick]", ok: () => M.map[0].a != null },
-  { on: () => inQ(0), t: ".opts", h: "Right is 1, wrong costs half", p: "A blank is 0. Tap your answer again if you want to clear it." },
-  { on: () => inQ(0), t: "[data-saved]", h: "Saved", p: "We have your answer. If the internet drops, stay on the page and keep answering. It sends them when you are back." },
-  { on: () => inQ(0), t: last_, h: "Go to question 2", p: "Tap Next.", act: last_, ok: () => M.i == 1 },
-  { on: () => inQ(1), t: last_, h: "Not sure? Skip it", p: "You can come back later. Tap Skip.", act: last_, ok: () => M.i == 2 },
-  { on: () => inQ(2), t: ".rnum", h: "See every question", p: "Tap the number.", act: ".rnum", ok: () => scr == "mmap" },
-  { on: () => scr == "mmap", t: ".tops", h: "The sections", p: "English, then general knowledge, then maths and analytical. White means answered. Do them in any order." },
-  { on: () => scr == "mmap", t: "[data-mk=to][data-i='5']", h: "Jump to another section", p: "Tap 6.", act: "[data-mk=to][data-i='5']", ok: () => inQ(5) },
-  { on: () => inQ(5), t: ".opts", h: "Change your mind", p: "Tap one answer, then a different one.", act: "[data-mk=pick]", ok: () => { M.from ??= M.picks; return M.picks - M.from > 1; } },
-  { on: () => inQ(5), t: ".ft .btn:first-child", h: "Go back one", p: "Tap Back.", act: ".ft .btn:first-child", ok: () => inQ(4) },
-  { on: () => inQ(4), t: ".opts", h: "Now the rules that keep it fair", p: "If you leave the page, the question you are on locks. Try it: go to another app and come back.", b: "Show me", f: () => { away = { at: Date.now() - 3000, kind: "hidden", sent: true }; back(); }, ok: () => M.map.some((x) => x.l) },
-  { on: () => scr == "mock" && M.map[M.i].l, t: ".opts", h: "This one is locked", p: "Its answer can't change now. All the other questions still work." },
-  { on: () => scr == "mock", h: "Leave a 4th time and you get no rank", p: "You still get your marks. A call or a message can count as leaving, so turn on Do Not Disturb before you start." },
-  { on: () => scr == "mock", t: last_, h: "Carry on", p: "Answer the next ones yourself. We stop you when there is something to know.", act: last_, ok: () => M.i > 4 },
-  { on: () => inQ(6), t: ".qc", h: "Your paper is your own", p: "Everyone gets the questions and options in a different order, and some maths has different numbers. A friend's letters won't help you." },
-  { on: () => inQ(7), t: ".rw span", h: "Last section: maths and analytical", p: "Keep a pen and paper next to you. No calculator, same as at BUP." },
-  { on: () => inQ(8), h: "Use the whole screen", p: "Split screen hides the question until you close it. Copy, print and right click are off, and we note each try." },
-  { on: () => inQ(9), h: "One phone, one try", p: "A second phone can't get in. If your page closes, open the mock again on the same phone. Your answers are there, but the clock kept running." },
-  { on: () => inQ(10), h: "What our team sees", p: "Time on each question, very fast right answers, and how your mock compares with your practice. These are clues. A person looks at them first." },
-  { on: () => inQ(11), t: last_, h: "The last question", p: "Answer it if you like, then tap All questions.", act: last_ + ",[data-mk=pick]", ok: () => scr == "mmap" },
-  { on: () => scr == "mmap", t: ".tops", h: "Check before you finish", p: "Dark ones are blank. Tap one to go back to it. Crossed out ones are locked." },
-  { on: () => scr == "mmap", t: "[data-mk=end]", h: "Finish", p: "Done early? Tap Finish. If time runs out, we hand it in for you.", act: "[data-mk=end]", ok: () => scr == "mend" },
-  { on: () => scr == "mend", t: "[data-mk=finish]", h: "The last step", p: "After this you can't go back in. Tap Finish.", act: "[data-mk=finish]", ok: () => false },
-];
-V.mdemo = () => `<div class="v k s-end s-demo"><div class="hud">${rnd("mocks")}</div>${bl("demo", "w", `<h2 style="font-size:52px;letter-spacing:-.045em">Demo mock</h2><p style="margin-top:12px;font-size:19px">12 easy questions in the real mock room. We show you every button and every rule while you use them.</p>`, `style="flex:1;justify-content:center"`)}${bl("ru0", "d", `<h3>About 4 minutes</h3><p>Do it once before your first mock. Nothing here counts.</p>`)}<button class="btn" data-m="card" data-mk="demogo">Start the demo</button></div>`;
-V.mdemoend = (s) => { const d = s.demo; return `<div class="v s-end s-demo">${bl("card", "w", `<h2 style="font-size:52px;letter-spacing:-.045em">You are ready</h2><p style="margin-top:12px;font-size:19px">${d.r} right, ${d.w} wrong, ${d.b} blank. In a real mock that is ${d.r} minus ${num1(d.w / 2)}, so ${num1(d.r - d.w / 2)} marks.</p>`, `style="flex:1;justify-content:center"`)}${bl("ru0", "d", `<h3>Results come later</h3><p>They open for everyone at once, so nobody can pass answers on.</p>`)}${bl("ru1", "d", `<h3>Then you see where you stand</h3><p>Your mark, your sections, and your place on the ranking.</p>`)}<button class="btn" data-mk="demodone">Done</button></div>`; };
-function enterDemo() {
-  const secs = ["english", "gk", "maths"], all = secs.flatMap((s) => DEMO[s].map((q) => [s, q])); full();
-  M = { demo: true, i: 0, map: all.map(([s]) => ({ s, a: null, l: false })), qs: Object.fromEntries(all.map(([, [q, o]], i) => [i, { q, p: null, o }])), key: all.map(([, q]) => q[2]), end: Date.now() + 9e5, wait: new Map(), leaves: 0, max: 3, off: false, picks: 0, step: 0 };
-  mark(me.name); guard(true); show("mock", 560); coachOn();
+/* ---- a practice set ----
+   The same room as a mock. The clock waits while the page is closed, and the set can be finished later. */
+function enterSet(x) {
+  M = { prac: true, id: x.id, i: x.i, secs: x.secs, map: x.map, qs: {}, pages: {}, end: Date.now() + x.left, at: Date.now(), wait: new Map(), off: false }; put(x);
+  guard(true); show("mock", 600); near_(x.i);
 }
-const demoSaw = (kind) => { if (["hidden", "blur"].includes(kind)) { M.leaves++; M.map[M.i].l = true; } return { leaves: M.leaves, i: M.i }; };
-function endDemo() { const r = M.map.filter((x, i) => x.a === M.key[i]).length, b = M.map.filter((x) => x.a == null).length; st.demo = { r, b, w: M.map.length - r - b }; quit(); show("mdemoend", 560); call("mock_demo").then(take).catch(() => {}); }
-/** The demo counts once the server knows. If that failed at the end of the demo, Done tries again. */
-const leaveDemo = (b) => wait(b, async () => { if (!me.mocks?.demo) take(await call("mock_demo")); show("mocks", 560); });
+const put = (r) => { M.pages[r.from] = Promise.resolve(); r.qs.forEach((q, j) => (M.qs[r.from + j] = { ...q, p: null })); };
+/** Gets the page a question is on. Asked for twice, it is loaded once. */
+function page_(i) { const m = M, from = Math.floor(i / 20) * 20; return (m.pages[from] ??= call("more", { set: m.id, from }, 2).then((r) => { if (M == m) put(r); }).catch((e) => { delete m.pages[from]; throw e; })); }
+/** Keeps the questions on both sides ready, so Skip and Back never wait. */
+const near_ = (i) => { for (const j of [i + 20, i - 10]) if (j >= 0 && j < M.map.length) page_(j).catch(() => {}); };
+const used = (m = M) => m.secs * 1000 - tl();
+/** Adds the time since the last look at the clock to the question on the screen. */
+function lap() { const n = Date.now(), x = M.map[M.i]; if (scr == "mock" && M.hold == null) x.ms = (x.ms ?? 0) + n - M.at; M.at = n; }
+/** Opens any question. A second tap while one is loading wins, so no tap is lost. */
+async function goTo(i, btn) {
+  const m = M; lap(); m.want = i;
+  if (!m.qs[i]) { btn?.classList.add("wait"); try { await page_(i); } catch (e) { if (M == m && m.want == i) trouble(e); return; } finally { btn?.classList.remove("wait"); } if (M != m || m.want != i || !inRoom()) return; }
+  m.i = i; m.at = Date.now(); show("mock", 340); near_(i);
+}
+/** Sends waiting answers one after another. They are tried again until they arrive. */
+const store = () => line_(async () => {
+  const m = M; for (;;) {
+    if (!m || M != m) return; const [i, p] = m.wait.entries().next().value ?? []; if (i == null) return note(false);
+    try { await call("save", { set: m.id, i, pick: p, ms: Math.round(m.map[i].ms ?? 0), used: used(m), cur: m.i }); if (m.wait.get(i) === p) m.wait.delete(i); note(false); }
+    catch (e) { if (e.code != "offline") throw e; note(true); await nap(2500); }
+  }
+});
+const stored = () => Promise.race([store(), nap(6000).then(() => { throw { code: "offline" }; })]);
+const stay = (m, on_) => { m.closing = on_; live.lastElementChild.style.pointerEvents = on_ ? "none" : ""; };
+async function handIn() {
+  const m = M; lap(); stay(m, true); $("[data-mk=finish]", live.lastElementChild)?.classList.add("wait"); let r;
+  for (let k = 0; !r; k++) try { await stored(); r = await call("hand", { set: m.id, used: used(m) }, 1); } catch (e) {
+    if (M != m) return; if (e.code != "offline") { quit(); if (token) { show("practice"); refresh(); } return fail(e); }
+    fail(e); if (k > 1 && tl()) { $(".wait", live)?.classList.remove("wait"); return stay(m, false); } await nap(3000);
+  }
+  const a = Object.fromEntries(r.a), qs = m.map.map((x, i) => ({ s: x.s, me: x.a, a: a[i], ms: x.ms ?? 0 }));
+  st.rep = { prac: true, set: m.id, title: few(qs.length, "question"), qs }; Object.assign(st, { total: qs.length, log: qs.map((x) => (x.me == null ? null : x.me === x.a)), got: r.points, bonus: r.bonus, best: r.best, old: false });
+  quit(); take(r.me); thump(110, 80, .08); show(lv(st.pts) > lv(st.from) ? "level" : "done", 620);
+}
+async function leaveSet(btn) {
+  const m = M; lap(); if (!m.map.some((x) => x.a != null)) { quit(); show("practice"); return refresh(); }
+  btn.classList.add("wait"); stay(m, true);
+  try { await stored(); await call("save", { set: m.id, used: used(m), cur: m.i }, 1); } catch (e) { btn.classList.remove("wait"); stay(m, false); return trouble(e); }
+  me.open = { id: m.id, n: m.map.length, done: m.map.filter((x) => x.a != null).length }; quit(); show("practice"); refresh();
+}
+/* the clock waits while the phone is locked or another app is open */
+document.addEventListener("visibilitychange", () => { if (!M?.prac || M.closing) return; if (document.hidden) { lap(); M.hold = tl(); try { navigator.sendBeacon(API, JSON.stringify({ a: "save", t: token, set: M.id, used: used(), cur: M.i })); } catch {} } else if (M.hold != null) { M.end = Date.now() + M.hold; M.hold = null; M.at = Date.now(); } });
+/** Gets the right answers and reasons: this question, and the next ones in the list. */
+async function explain(i) {
+  const R_ = st.rep, L_ = picked_().map((y) => y[1]), j = L_.indexOf(i), is = [i, ...(j < 0 ? [] : [...L_.slice(j + 1, j + 7), ...L_.slice(Math.max(0, j - 2), j)])].filter((k) => !R_.qs[k].q); if (!is.length) return;
+  const r = await call("look", { set: R_.set, is }, 1); for (const [k, q] of r.qs) Object.assign(R_.qs[k], { q: q.q, o: q.o, a: q.a, x: q.x, w: q.w, k: q.topic });
+}
+function review() { const n = (k) => st.rep.qs.some((x) => kindOf(x) == k); st.show = n("w") ? "w" : n("b") ? "b" : "all"; show("mall", 560); }
 
-/* the coach: one ring that travels to the thing it talks about, and one card at the top or the bottom, away from it */
-let co = null;
-function coachOn() {
-  coachOff(); co = document.createElement("div"); co.id = "coach"; co.innerHTML = `<i></i><div role="status"><button class="cx" aria-label="Leave the demo">${ic("x")}</button><h3></h3><p></p><button class="btn"></button></div>`; document.body.append(co);
-  $(".btn", co).addEventListener("click", () => { const s = LESSON[M.step]; if (s.f) s.f(); else { M.step++; coach(); } }); $(".cx", co).addEventListener("click", () => { quit(); show("mocks", 560); }); co.timer = setInterval(coach, 90); coach();
+/* ---- the tutorial ----
+   It teaches one thing: the question navigator. A pointer shows where to tap, goes away by itself, and nothing covers the screen after that. */
+const DEMO = {
+  english: [["What is the opposite of \"early\"?", ["soon", "late", "first", "quick"]], ["She has lived here ___ 2019.", ["for", "by", "since", "from"]], ["Which sentence is correct?", ["He does not like tea.", "He do not like tea.", "He does not likes tea.", "He not like tea."]], ["What does \"once in a blue moon\" mean?", ["every month", "at night", "very often", "very rarely"]]],
+  gk: [["What is the capital of Bangladesh?", ["Khulna", "Sylhet", "Dhaka", "Rajshahi"]], ["How many players does a football team have on the field?", ["9", "11", "10", "12"]], ["Which planet is closest to the Sun?", ["Mercury", "Venus", "Mars", "Earth"]]],
+  maths: [["What is 25% of 80?", ["15", "25", "40", "20"]], ["If x + 7 = 15, what is x?", ["8", "7", "22", "9"]], ["What comes next?\n3, 6, 12, 24, ...", ["36", "30", "48", "27"]], ["One pen costs 15 taka. How much do 6 pens cost?", ["75 taka", "90 taka", "80 taka", "96 taka"]], ["What is the average of 4, 8 and 12?", ["6", "12", "24", "8"]]],
+};
+function enterDemo() {
+  st.came = scr;
+  const all = Object.entries(DEMO).flatMap(([s, L_]) => L_.map((q) => [s, q]));
+  M = { demo: true, i: 0, map: all.map(([s]) => ({ s, a: null, l: false })), qs: Object.fromEntries(all.map(([, [q, o]], i) => [i, { q, p: null, o }])), end: Date.now() + 36e5, wait: new Map() };
+  guard(true); show("mock", 560); M.timer = setTimeout(point, 750);
 }
-function coachOff() { if (!co) return; clearInterval(co.timer); co.remove(); co = null; }
-const teach = () => { const s = M && LESSON[M.step]; return s && s.on() ? s : null; };
-function coach() {
-  if (!M?.demo || !co || mo || busy) return; let s = LESSON[M.step]; if (!s) return; if (s.ok?.() && (co.now == s)) { M.step++; s = LESSON[M.step]; }
-  const c = $("div", co), ring = $("i", co), on_ = !!s?.on() && !cover; co.classList.toggle("on", on_); if (!on_) return;
-  const v = (x) => (typeof x == "function" ? x() : x);
-  if (co.now != s) { co.now = s; $("h3", c).textContent = v(s.h); $("p", c).textContent = v(s.p); const b = $(".btn", c); b.hidden = !!s.act; b.textContent = s.b ?? "Got it"; an($("h3", c), [{ opacity: 0 }, { opacity: 1 }], 260); an($("p", c), [{ opacity: 0 }, { opacity: 1 }], 320); if (!s.act) b.focus({ preventScroll: true }); }
-  const e = s.t && $(s.t, live.lastElementChild), r = e?.getBoundingClientRect(), H = innerHeight, h = c.offsetHeight, x = live.getBoundingClientRect(), pad = 5;
-  ring.classList.toggle("no", !r); const g = r ?? { left: x.left + x.width / 2, top: H / 2, width: 0, height: 0, bottom: H / 2 };
-  Object.assign(ring.style, { left: g.left - pad + "px", top: g.top - pad + "px", width: g.width + pad * 2 + "px", height: g.height + pad * 2 + "px", borderRadius: r ? Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 16, (g.height + 10) / 2) + pad + "px" : "0" });
-  /* the side where the card hides less of what it talks about, and next to it if there is room */
-  const over = (y) => Math.max(0, Math.min(y + h, g.bottom + 14) - Math.max(y, g.top - 14)), spots = r ? [g.bottom + 16, g.top - h - 16].filter((y) => y >= 10 && y + h <= H - 10).concat(10, H - h - 10) : [(H - h) / 2], y = spots.reduce((a, b) => (over(b) < over(a) ? b : a));
-  c.style.transform = `translate(-50%, ${Math.round(y)}px)`; const w = c.offsetWidth / 2 + 14, mid = r && innerWidth >= 900 ? r.left + r.width / 2 : x.left + x.width / 2; c.style.left = Math.max(w, Math.min(innerWidth - w, mid)) + "px";
+/** Points at the navigator for four seconds. If it is still not tapped a while later, it points once more. */
+let finger = null;
+function point() {
+  if (!M?.demo || M.told || scr != "mock") return; const r = $(".rnum", live.lastElementChild).getBoundingClientRect(); pointOff(); finger = document.createElement("div"); finger.id = "point";
+  finger.innerHTML = `<i style="left:${r.left - 12}px;top:${r.top - 5}px;width:${r.width + 24}px;height:${r.height + 10}px"></i><p role="status" style="left:${Math.max(14, r.left - 12)}px;top:${r.bottom + 13}px">Tap here to move between questions</p>`; document.body.append(finger);
+  const m = M; m.times = (m.times ?? 0) + 1; m.timer = setTimeout(() => { pointOff(); if (M == m && !m.told && m.times < 2) m.timer = setTimeout(point, 9000); }, 4000);
 }
-/* while a step is on, only what it asks for works. In between, answers and Next work, so no lesson is missed */
-document.addEventListener("click", (e) => {
-  if (!M?.demo || M.closing || e.target.closest?.("#cov, #coach > div")) return; const s = teach(), b = e.target.closest?.("button"); if (b && b.matches(s ? s.act ?? "#none" : "[data-mk=pick], .ft .btn")) return;
-  if (!live.contains(e.target)) return; e.preventDefault(); e.stopPropagation(); if (s) an($("div", co), [{ scale: "1" }, { scale: "1.03" }, { scale: "1" }], 260);
-}, true);
+function pointOff() { const e = finger; finger = null; if (!e) return; const a = an(e, [{ opacity: 1 }, { opacity: 0 }], 220, { fill: "forwards" }); a ? a.finished.then(() => e.remove(), () => e.remove()) : e.remove(); }
+function told() { clearTimeout(M.timer); pointOff(); if (M.told) return; M.told = true; call("mock_demo", {}, 2).then(take).catch(() => {}); }
+/** The tutorial counts once the navigator was opened and the server knows it. */
+async function endDemo() { const done = M.told; clearTimeout(M.timer); quit(); show(st.came, 560); if (done && !me.mocks?.demo) try { take(await call("mock_demo", {}, 1)); if (scr == st.came) same(); } catch (e) { fail(e); } }
 
 show("boot", 0);
 (async () => {
