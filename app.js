@@ -35,12 +35,13 @@ const randomFrom=null;// Builds the set a student asks for: which paper, any top
 
                                   
 /** maths and english: leave out for none, "all", or a list. FBS uses BUP-style questions, BBA (BBA General) uses IBA-style ones. */
-                                                                                                                                                  
+                                                                                                                                                
+                                                                                                                                           
                                                                                           
 const MOST = 999;
 
                                                                                                                                                       
-                                                                                                                         
+                                                                                                                                                                                                       
                                                                                                                 
 
 function createSets(maths       , english         ) {
@@ -67,12 +68,14 @@ function createSets(maths       , english         ) {
   /** What the set will hold, to show before the student starts. */
   function counts(ask     )        { const out = { easy: 0, medium: 0, hard: 0 }; for (const g of groups(clean(ask))) for (const d of LEVELS) out[d] += g.n[d]; return out; }
   function set(ask     )                {
-    const o = clean(ask), rnd = randomFrom(o.seed ?? Math.floor(Math.random() * 2 ** 31)), source = o.paper === "FBS" ? "BUP" : "IBA", out                = [], asked = new Set        ();
+    const o = clean(ask), rnd = randomFrom(o.seed ?? Math.floor(Math.random() * 2 ** 31)), source = o.paper === "FBS" ? "BUP" : "IBA", out                = [], asked = new Set        (), past       = new Map();
+    (o.past ?? []).forEach(([id, answered], at) => { const k = id.split("~")[0], x = past.get(k) ?? { n: 0, at, ids: [] }; x.n += answered ? 1 : 0.5; x.at = at; x.ids.push(id); past.set(k, x); });
     for (const g of groups(o)) for (const d of LEVELS) if (g.n[d]) {
-      const seed = Math.floor(rnd() * 2 ** 31), got = g.subject === "maths" ? maths.set({ count: g.n[d], topics: g.topic ? [g.topic] : undefined, difficulty: d, source, seed }) : english.set({ count: g.n[d], part: g.topic, difficulty: d, prefer: source, seed });
+      const seed = Math.floor(rnd() * 2 ** 31), got = g.subject === "maths" ? maths.set({ count: g.n[d], topics: g.topic ? [g.topic] : undefined, difficulty: d, source, past, seed }) : english.set({ count: g.n[d], part: g.topic, difficulty: d, prefer: source, past, seed });
       for (let q of got) {
-        // Some types have few versions, so a repeat gets new numbers where there are any left.
-        if (g.subject === "maths") for (let i = 0; i < 12 && asked.has(q.question); i++) q = maths.make(q.id.split("~")[0], Math.floor(rnd() * 2 ** 31));
+        // Some types have few versions, so a repeat gets new numbers where there are any left. A word is asked in another way.
+        const id = q.id.split("~")[0], make = g.subject === "maths" ? maths.make : english.varies(id) ? english.make : null;
+        if (make) { for (const old of past.get(id)?.ids.slice(-6) ?? []) asked.add(make(id, Number(old.split("~")[1])).question); for (let i = 0; i < 12 && asked.has(q.question); i++) q = make(id, Math.floor(rnd() * 2 ** 31)); }
         asked.add(q.question); out.push({ ...q, subject: g.subject });
       }
     }
@@ -101,7 +104,7 @@ const KEYS = [...ET, ...MT].map((t) => t[0]);
 const isMaths = (k        ) => MT.some((t) => t[0] === k);
 
 /** subj: e, m or b for both. topics: keys, or empty for all of them. */
-                                                                                                                                               
+                                                                                                                                                                                                                        
 /** Turns a student's choice into what the engine is asked for. */
 function toAsk(c        , seed         )      {
   const pick = (T            ) => (c.topics.length ? T.filter((t) => c.topics.includes(t[0])).map((t) => t[2]) : "all");
@@ -202,7 +205,7 @@ async function refresh() { try { const h = await call("home"); take(h); for (let
 /* ---- what the screens need ---- */
 const SUP = createSets({ types: SUPPLY.m.flatMap(([k, n]) => { const [source, difficulty, topic] = k.split("|"); return Array.from({ length: n }, () => ({ source, difficulty, topic })); }) }, { size: ({ part, difficulty }) => SUPPLY.e.reduce((s, [k, n]) => { const [p, d] = k.split("|"); return s + ((!part || p == part) && (!difficulty || d == difficulty) ? n : 0); }, 0) });
 const PAPERS = [["FBS", "BUP FBS"], ["BBA", "BBA Gen"]], QUICK = [10, 20, 50], NAME = Object.fromEntries([...ET, ...MT].map(([k, t]) => [k, t]));
-const tops = (s) => (s.subj == "m" ? MT : s.subj == "e" ? ET : [...ET, ...MT]), choice = (s) => ({ paper: s.paper, subj: s.subj, topics: s.topics, level: s.level, n: s.n });
+const tops = (s) => (s.subj == "m" ? MT : s.subj == "e" ? ET : [...ET, ...MT]), choice = (s) => ({ paper: s.paper, subj: s.subj, topics: s.topics, level: s.level, n: s.n, instant: !!s.instant });
 const few = (n, w) => `${fmt(n)} ${w}${n == 1 ? "" : "s"}`, list = (a) => (a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a.at(-1)), pct = (t) => Math.round(t.r / t.n * 100);
 const today = () => new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10), left = () => Math.round((Date.parse(EXAM) - Date.parse(today())) / 864e5);
 const goals = () => [["20 questions", me.day.n, 20], ["5 right in a row", me.day.best, 5], [`10 from ${me.focus.kind == "new" ? "new" : "weak"} topics`, me.day.focus_n, 10]];
@@ -210,7 +213,8 @@ function mixText(s) { if (!(s.n > 0)) return { ok: 0 }; const c = SUP.counts(toA
 function mixBar(s) { const m = mixText(s); if (!m.ok) return `<p class="mu">Type a number from 1 to 999.</p>`; return `<div class="mix">${LVN.map((d) => `<b data-f="mix-${d}" style="--f:${m.c[d]};background:${LVC[d]}"></b>`).join("")}</div><div class="mixt" style="margin-top:8px">${LVN.map((d) => `<span style="--c:${LVC[d]}">${m.c[d]} ${d}</span>`).join("")}</div>`; }
 const lessText = (s) => { const m = mixText(s); return m.less ? `This choice has few ${m.less} questions, so other levels fill in.` : ""; };
 const GRID = 'd="M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z"';
-const why = (q) => (q.w && !/^Close to/.test(q.w) ? `<b>What happened:</b> ${esc(cap(q.w)).replace(/\.?$/, ". ")}` : "") + esc(cap(q.x));
+/** How to get to the right answer, one step on each line. */
+const why = (q) => q.x.split("\n").map((l) => `<span class="ln">${esc(cap(l))}</span>`).join("");
 /** The one thing to do now. */
 function todo() {
   const m = me.can.mocks && (me.mocks?.list ?? []).find((x) => ["back", "open"].includes(stage(x))); if (m) return [stage(m) == "back" ? `Go back to ${m.title}` : `${m.title} is open`, stage(m) == "back" ? "Your clock is running." : `Doors close ${at(m.late)}`, "mock"];
@@ -223,7 +227,7 @@ function todo() {
 /** 754000 becomes 12:34, and 1:12:34 from one hour. */
 const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), p = (x) => String(x).padStart(2, "0"); return h ? `${h}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`; };
 const BUP = 48, PACES = [["Relaxed", 72], ["BUP pace", 48], ["Fast", 36]];
-const start = (t = "Start") => `<span class="go">${ic("play")}${t}</span>`;
+const start = (t = "Start", i = "play") => `<span class="go">${ic(i)}${t}</span>`;
 
 const V = {
   boot: () => `<div class="boot"><div>${badge(4)}</div></div>`,
@@ -235,13 +239,13 @@ const V = {
   },
   practice: (s) => {
     const row = `style="flex-direction:row;align-items:center;gap:12px;padding:16px 20px;border-radius:24px"`, l = me.last, w = me.focus.kind == "weak";
-    return `<div class="v n s-practice">${hud(s)}<div class="hud" style="height:48px"><h1 class="title">Practice</h1>${seg("paper", PAPERS, s.paper, "sm")}</div>${bt("card", "u", `<h2 style="font-size:46px;letter-spacing:-.045em">Surprise me</h2><p style="margin-top:8px">5 random questions. You set the time.</p>${start()}`, `data-act="random" style="flex:1.25"`)}<div class="two" style="flex:1.2">${bt("build", "g", `${ic("build")}<h2 style="margin-top:auto">Build a set</h2><p>Any topic, any number</p>`, `data-go="build"`)}<div class="col">${me.redo ? bt("redo", "r", `<h3>Mistakes to redo</h3><p style="margin-top:auto">${me.redo} ready</p>`, `data-act="redo"`) : bl("redo", "d", `<h3>Mistakes to redo</h3><p style="margin-top:auto">${me.later ? `${me.later} on the way` : "None right now"}</p>`)}${bt("weak", "d", `<h3>${w ? "Weak" : "New"} topics</h3><p style="margin-top:auto">15 questions</p>`, `data-act="weak"`)}</div></div>${me.open ? bt("saved", "d", `<h3 style="flex:1">Carry on</h3><span class="s">${me.open.done} of ${me.open.n}</span>`, `data-act="open" ${row}`) : l?.n ? bt("saved", "d", `<h3 style="flex:1">Last set again</h3><span class="s">${l.n}${l.level == "mixed" ? "" : " " + l.level}, new questions</span>`, `data-act="again" ${row}`) : ""}</div>${nav("practice")}`;
+    return `<div class="v n s-practice">${hud(s)}<div class="hud" style="height:48px"><h1 class="title">Practice</h1>${seg("paper", PAPERS, s.paper, "sm")}</div>${bt("build", "g", `<h2 style="font-size:46px;letter-spacing:-.045em">Build a set</h2><p style="margin-top:8px">Any topic, any level, any number.</p>${start("Build", "build")}`, `data-go="build" style="flex:1.25"`)}<div class="two" style="flex:1.2">${bt("card", "u", `${ic("play")}<h2 style="margin-top:auto">Surprise me</h2><p>5 random questions</p>`, `data-act="random"`)}<div class="col">${me.redo ? bt("redo", "r", `<h3>Mistakes to redo</h3><p style="margin-top:auto">${me.redo} ready</p>`, `data-act="redo"`) : bl("redo", "d", `<h3>Mistakes to redo</h3><p style="margin-top:auto">${me.later ? `${me.later} on the way` : "None right now"}</p>`)}${bt("weak", "d", `<h3>${w ? "Weak" : "New"} topics</h3><p style="margin-top:auto">15 questions</p>`, `data-act="weak"`)}</div></div>${me.open ? bt("saved", "d", `<h3 style="flex:1">Carry on</h3><span class="s">${me.open.done} of ${me.open.n}</span>`, `data-act="open" ${row}`) : l?.n ? bt("saved", "d", `<h3 style="flex:1">Last set again</h3><span class="s">${l.n}${l.level == "mixed" ? "" : " " + l.level}, new questions</span>`, `data-act="again" ${row}`) : ""}</div>${nav("practice")}`;
   },
   time: (s) => {
     const { n, name } = s.plan, t = mmss(s.secs * 1000), each = Math.round(s.secs / n * 10) / 10;
-    return `<div class="v k s-time"><div class="hud">${rnd(BACK.time)}</div><h1 class="title">Set your time</h1>${bl("card", "u nb tmb", `<p>${name}</p><div class="nr"><button class="rnd" data-tick="-1" aria-label="Less time">${ic("minus")}</button><b class="big" role="status" style="--f:${Math.min(84, Math.floor(390 / t.length))}px">${t}</b><button class="rnd" data-tick="1" aria-label="More time">${ic("plus")}</button></div><div class="qk">${PACES.map(([k, p]) => `<button class="${s.secs == n * p ? "on" : ""}" data-f="p${p}" data-pace="${p}" aria-pressed="${s.secs == n * p}">${k}</button>`).join("")}</div>`)}${bl("pace", "d", `<h3>${each} seconds a question</h3><p>${each == BUP ? "Just like the real exam" : "The real exam gives you 48"}: 75 questions in 60 minutes.</p>`)}${bl("rule", "d", `<h3>It works like a mock</h3><p>Skip, come back, change answers. You see what was right when you finish.</p>`)}<button class="btn" data-m="go" data-act="go">Start</button></div>${nav("practice", "dk")}`;
+    return `<div class="v k s-time"><div class="hud">${rnd(BACK.time)}</div><h1 class="title">Set your time</h1>${bl("card", "u nb tmb", `<p>${name}</p><div class="nr"><button class="rnd" data-tick="-1" aria-label="Less time">${ic("minus")}</button><b class="big" role="status" style="--f:${Math.min(84, Math.floor(390 / t.length))}px">${t}</b><button class="rnd" data-tick="1" aria-label="More time">${ic("plus")}</button></div><div class="qk">${PACES.map(([k, p]) => `<button class="${s.secs == n * p ? "on" : ""}" data-f="p${p}" data-pace="${p}" aria-pressed="${s.secs == n * p}">${k}</button>`).join("")}</div>`)}${bl("pace", "d", `<h3>${each} seconds a question</h3><p>${each == BUP ? "Just like the real exam" : "The real exam gives you 48"}: 75 questions in 60 minutes.</p>`)}${bl("rule", "d", s.plan.kind == "build" && s.instant ? `<h3>Instant result is on</h3><p>You see the right answer after each question. The clock stops while you read it.</p>` : `<h3>It works like a mock</h3><p>Skip, come back, change answers. You see what was right when you finish.</p>`)}<button class="btn" data-m="go" data-act="go">Start</button></div>${nav("practice", "dk")}`;
   },
-  build: (s) => `<div class="v k s-build"><div class="hud">${rnd("practice")}${seg("paper", PAPERS, s.paper, "sm")}</div>${bl("build", "g nb", `<div class="nr"><button class="rnd" data-step="-1" aria-label="Fewer">${ic("minus")}</button><input class="num" inputmode="numeric" maxlength="3" placeholder="0" aria-label="Number of questions" value="${s.n || ""}"><button class="rnd" data-step="1" aria-label="More">${ic("plus")}</button></div><div class="qk">${QUICK.map((k) => `<button class="${s.n == k ? "on" : ""}" data-f="q${k}" data-set="n:${k}">${k}</button>`).join("")}</div>`)}${me.can.e && me.can.m ? seg("subj", [["e", "English"], ["m", "Maths"], ["b", "Both"]], s.subj) : ""}${seg("level", [["mixed", "Mixed"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]], s.level)}${bl("mix", "d", `<div data-mix>${mixBar(s)}</div>`, `style="padding:14px 16px;border-radius:24px"`)}<div class="tops"><div class="chips"><button class="chip ${s.topics.length ? "" : "on"}" data-f="t-all" data-topic="all" aria-pressed="${!s.topics.length}">All topics</button>${tops(s).map(([k, t]) => `<button class="chip ${s.topics.includes(k) ? "on" : ""}" data-f="t-${k}" data-topic="${k}" aria-pressed="${s.topics.includes(k)}">${cap(t)}</button>`).join("")}</div></div><p class="less" data-less>${lessText(s)}</p><button class="btn" data-m="card" data-act="build" ${s.n > 0 ? "" : "disabled"}>Next, set the time</button></div>${nav("practice", "dk")}`,
+  build: (s) => `<div class="v k s-build"><div class="hud">${rnd("practice")}${seg("paper", PAPERS, s.paper, "sm")}</div>${bl("build", "g nb", `<div class="nr"><button class="rnd" data-step="-1" aria-label="Fewer">${ic("minus")}</button><input class="num" inputmode="numeric" maxlength="3" placeholder="0" aria-label="Number of questions" value="${s.n || ""}"><button class="rnd" data-step="1" aria-label="More">${ic("plus")}</button></div><div class="qk">${QUICK.map((k) => `<button class="${s.n == k ? "on" : ""}" data-f="q${k}" data-set="n:${k}">${k}</button>`).join("")}</div>`)}${me.can.e && me.can.m ? seg("subj", [["e", "English"], ["m", "Maths"], ["b", "Both"]], s.subj) : ""}${seg("level", [["mixed", "Mixed"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]], s.level)}${bl("mix", "d", `<div data-mix>${mixBar(s)}</div>`, `style="padding:14px 16px;border-radius:24px"`)}<div class="tops"><div class="chips"><button class="chip ${s.topics.length ? "" : "on"}" data-f="t-all" data-topic="all" aria-pressed="${!s.topics.length}">All topics</button>${tops(s).map(([k, t]) => `<button class="chip ${s.topics.includes(k) ? "on" : ""}" data-f="t-${k}" data-topic="${k}" aria-pressed="${s.topics.includes(k)}">${cap(t)}</button>`).join("")}</div></div><p class="less" data-less>${lessText(s)}</p><button class="tg ${s.instant ? "on" : ""}" role="switch" aria-checked="${!!s.instant}" data-act="instant"><span><b>Instant result</b><small>See the answer after each question</small></span><i data-f="tg"></i></button><button class="btn" data-m="card" data-act="build" ${s.n > 0 ? "" : "disabled"}>Next, set the time</button></div>${nav("practice", "dk")}`,
   done: (s) => {
     const n = s.total, r = s.log.filter((x) => x).length, w = s.log.filter((x) => x === false).length, b = n - r - w, l = lv(s.pts), nx = L[l + 1], a = L[l].at, B = me.board, k = B.findIndex((x) => x.me), rank = B[k].r, past = rank < s.rank && B[k + 1], big = `${r} of ${n}`;
     return `<div class="v s-done">${hud(s)}${bl("panel", r / n >= .5 ? "g" : "u", `<span class="big" data-big style="--f:${Math.min(100, Math.floor(590 / big.length))}px">${big}</span><p style="margin-top:12px">${w} wrong, ${b} blank. At BUP that is ${num1(r - w / 2)} mark${Math.abs(r - w / 2) == 1 ? "" : "s"}, because a wrong answer costs half.</p><div class="res ${n > 40 ? "lo" : n > 12 ? "sm" : ""}">${n <= 40 ? s.log.map((x) => `<b class="${x ? "" : x === false ? "x" : "x o"}"></b>`).join("") : `<b style="flex:${r}"></b><b class="x" style="flex:${w}"></b><b class="x o" style="flex:${b}"></b>`}</div>`, `style="flex:1.5"`)}<div class="two" style="flex:.8">${bl("gain", "w", `<span class="big" style="--f:${Math.min(50, Math.floor(210 / (fmt(s.got).length + 1)))}px">+<i data-up="${s.got}">${fmt(s.got)}</i></span><span class="s" style="margin-top:auto">${s.bonus ? `points, ${s.bonus} from runs and goals` : "points"}</span>`)}${bl("rank", "d", `<span class="big" style="--f:50px">#${rank}</span><span class="s" style="margin-top:auto">${past ? `up from ${s.rank}, past ${esc(past.n)}` : "this week"}</span>`)}</div>${bl("lvl", "d", `<div style="display:flex;align-items:center;gap:14px"><div style="width:44px">${badge(l)}</div><div style="flex:1"><span style="font-weight:600;display:block;margin-bottom:8px">${nx ? `${fmt(nx.at - s.pts)} more to ${nx.n}` : "You are Super Shiny"}</span>${track(nx ? (s.pts - a) / (nx.at - a) : 1, L[l].c)}</div></div>`, `style="padding:15px 18px"`)}<button class="btn" data-mk="review">See every answer</button><div class="two"><button class="btn q" data-go="today">Done</button><button class="btn q" data-m="card" data-act="repeat">Go again</button></div></div>`;
@@ -283,7 +287,7 @@ function trail() { $("#say").classList.remove("on"); if (BACK[scr] && !(scr == "
 addEventListener("popstate", () => { if (inRoom() && M.demo) endDemo(); else if (inRoom()) { history.pushState({ in: 1 }, ""); if (scr != "mmap") show("mmap", 420); } else if (BACK[scr] && !(scr == "setup" && !me.nick)) show(BACK[scr]); else if (scr == "today") history.back(); });
 function go(to) {
   if (to == scr) return;
-  if (to == "build" && scr == "practice") Object.assign(st, { subj: !me.can.m ? "e" : me.can.e ? "b" : "m", topics: [], level: "mixed", n: 10 });
+  if (to == "build" && scr == "practice") Object.assign(st, { subj: !me.can.m ? "e" : me.can.e ? "b" : "m", topics: [], level: "mixed", n: 10, instant: keep.get("instant") === true });
   show(to); if (to == "today" || to == "ranks") refresh();
 }
 function details() { st.f = { paper: me.paper, nick: me.nick ?? "" }; show("setup"); }
@@ -310,12 +314,13 @@ live.addEventListener("click", (e) => {
   if (d.set) { const [k, v] = d.set.split(":"); st[k] = k == "n" ? +v : v; if (k == "subj") st.topics = []; if (k == "paper") { me.paper = v; call("setup", { paper: v, quiet: true }).catch(() => {}); } thump(125, 85, .07); return same(); }
   if (d.act) {
     thump(110, 70, .1);
-    if (d.act == "flag") { const q = st.rep.qs[st.qi]; return wait(b, async () => { await call("report", { set: st.rep.set, i: st.qi }, 1); q.told = 1; b.disabled = true; b.textContent = "Thank you. We will check it."; }); }
+    if (d.act == "flag") { const [q, set, i] = inRoom() ? [M.qs[M.i], M.id, M.i] : [st.rep.qs[st.qi], st.rep.set, st.qi]; return wait(b, async () => { await call("report", { set, i }, 1); q.told = 1; b.disabled = true; b.textContent = "Thank you. We will check it."; }); }
+    if (d.act == "instant") { keep.set("instant", (st.instant = !st.instant)); return same(); }
     if (d.act == "sound") { on = !on; keep.set("sound", on); if (on) thump(150, 70, .2); return same(); }
     if (d.act == "details") return details();
     if (d.act == "out") return wait(b, async () => { await call("out"); leave(); });
     if (d.act == "go") { keep.set("pace", st.secs / st.plan.n); return begin(st.plan.kind, b); }
-    if (d.act == "again") { Object.assign(st, { subj: me.last.subj, topics: me.last.topics, level: me.last.level, n: me.last.n, paper: me.last.paper }); return choose("build"); }
+    if (d.act == "again") { Object.assign(st, { subj: me.last.subj, topics: me.last.topics, level: me.last.level, n: me.last.n, paper: me.last.paper, instant: !!me.last.instant }); return choose("build"); }
     if (d.act == "repeat") return begin(st.kind == "redo" && !me.redo ? "random" : st.kind, b);
     if (d.act == "demo") return enterDemo();
     if (d.act == "mock") { st.mock = me.mocks.list.find((x) => ["back", "open"].includes(stage(x)))?.id; st.vow = false; return show(st.mock ? "mrules" : "mocks", 560); }
@@ -365,16 +370,18 @@ V.mrules = (s) => {
 const tl = () => Math.max(0, M.hold ?? M.end - Date.now()), low_ = () => tl() < (M.prac ? Math.min(3e5, Math.max(1e4, M.secs * 150)) : 3e5), mclk = () => M.demo ? `<button class="exit ${M.told ? "on" : ""}" data-mk="exit">${M.told ? "Done" : "Exit tutorial"}</button>` : `<div class="clk ${low_() ? "low" : ""}" data-t="clk" role="timer" aria-label="Time left">${ic("clock")}<b>${mmss(tl())}</b></div>`;
 const saved = () => (M.wait.size ? (M.off ? "No internet. Still trying" : "Saving") : "Saved");
 /* Questions are drawn inside a sealed box: copy tools and page readers that grab the page's text find nothing. */
+const who_ = () => `<button class="rnum" data-mk="map" data-t="who" aria-label="All questions">${M.i + 1} of ${M.map.length}${ic("today").replace(/d="[^"]+"/, GRID)}</button>`;
 V.mock = () => {
+  if (M.instant && M.qs[M.i].a != null) return seen();
   const q = M.qs[M.i], x = M.map[M.i], n = M.map.length, z = q.q.length + (q.p?.length ?? 0), f = z < 70 ? 30 : z < 130 ? 25 : z < 220 ? 21 : z < 340 ? 18 : 16, sm = short(q);
   sealed = { p: q.p ?? "", q: q.q, ...Object.fromEntries(q.o.map((t, i) => ["o" + i, t])) };
-  return `<div class="v s-play s-mock"><div class="hud"><button class="rnum" data-mk="map" data-t="who" aria-label="All questions">${M.i + 1} of ${n}${ic("today").replace(/d="[^"]+"/, GRID)}</button>${mclk()}</div><div class="rw mu"><span>${SECS[x.s]}</span><span data-saved>${M.demo ? "" : saved()}</span></div>${bl("card", "d qc", `${q.p ? `<p class="qt psg" data-seal="p" style="--f:${Math.min(f, 17)}px"></p>` : ""}<p class="qt" data-seal="q" style="--f:${f}px"></p>`)}<div class="opts ${sm ? "og" : ""}" style="--o:${Math.max(16, Math.min(25, Math.floor(200 / word(q.o))))}px">${q.o.map((_, i) => bt("o" + i, `opt ${x.a == i ? "w" : "d"}`, `<em>${"ABCDE"[i]}</em><span data-seal="o${i}"></span>`, `data-mk="pick" data-i="${i}" data-f="o${i}" aria-pressed="${x.a == i}" ${x.l ? "disabled" : ""}`)).join("")}</div>${x.l ? `<p class="less">Locked, because you left the page here.</p>` : ""}<div class="two ft"><button class="btn q" data-mk="to" data-i="${M.i - 1}" ${M.i ? "" : "disabled"}>Back</button><button class="btn" data-mk="${M.i + 1 < n ? "to" : "map"}" data-i="${M.i + 1}">${M.i + 1 < n ? (x.a == null && !x.l ? "Skip" : "Next") : "All questions"}</button></div></div>`;
+  return `<div class="v s-play s-mock"><div class="hud">${who_()}${mclk()}</div><div class="rw mu"><span>${SECS[x.s]}</span><span data-saved>${M.demo ? "" : saved()}</span></div>${bl("card", "d qc", `${q.p ? `<p class="qt psg" data-seal="p" style="--f:${Math.min(f, 17)}px"></p>` : ""}<p class="qt" data-seal="q" style="--f:${f}px"></p>`)}<div class="opts ${sm ? "og" : ""}" style="--o:${Math.max(16, Math.min(25, Math.floor(200 / word(q.o))))}px">${q.o.map((_, i) => bt("o" + i, `opt ${x.a == i ? "w" : "d"}`, `<em>${"ABCDE"[i]}</em><span data-seal="o${i}"></span>`, `data-mk="pick" data-i="${i}" data-f="o${i}" aria-pressed="${x.a == i}" ${x.l || M.asking != null ? "disabled" : ""}`)).join("")}</div>${x.l ? `<p class="less">Locked, because you left the page here.</p>` : ""}<div class="two ft"><button class="btn q" data-mk="to" data-i="${M.i - 1}" ${M.i ? "" : "disabled"}>Back</button><button class="btn" data-mk="${M.i + 1 < n ? "to" : "map"}" data-i="${M.i + 1}">${M.i + 1 < n ? (x.a == null && !x.l ? "Skip" : "Next") : "All questions"}</button></div></div>`;
 };
 V.mmap = () => {
   const by = [...new Set(M.map.map((x) => x.s))], done = M.map.filter((x) => x.a != null).length;
-  return `<div class="v s-map"><div class="hud"><h1 class="title">${done} of ${M.map.length}</h1>${mclk()}</div><div class="tops">${by.map((k) => `<h3>${SECS[k]}</h3><div class="cells">${M.map.map((x, i) => (x.s == k ? `<button class="${x.a != null ? "on" : ""} ${x.l ? "lk" : ""} ${i == M.i ? "me" : ""}" data-mk="to" data-i="${i}" aria-label="Question ${i + 1}, ${x.a != null ? "answered" : "blank"}${x.l ? ", locked" : ""}">${i + 1}</button>` : "")).join("")}</div>`).join("")}</div>${M.demo ? `<div class="told" role="status">Now you can jump to any question you want.</div>` : `<p class="less">${M.prac ? "White is answered. Dark is blank." : "White is answered. Crossed out is locked."}</p><div class="two"><button class="btn q" data-mk="end">Finish</button><button class="btn" data-mk="to" data-i="${M.i}">Carry on</button></div>`}</div>`;
+  return `<div class="v s-map"><div class="hud"><h1 class="title">${done} of ${M.map.length}</h1>${mclk()}</div><div class="tops">${by.map((k) => `<h3>${SECS[k]}</h3><div class="cells">${M.map.map((x, i) => (x.s == k ? `<button class="${x.a == null ? "" : x.c == null ? "on" : x.a === x.c ? "k-r" : "k-w"} ${x.l ? "lk" : ""} ${i == M.i ? "me" : ""}" data-mk="to" data-i="${i}" aria-label="Question ${i + 1}, ${x.a == null ? "blank" : x.c == null ? "answered" : x.a === x.c ? "right" : "wrong"}${x.l ? ", locked" : ""}">${i + 1}</button>` : "")).join("")}</div>`).join("")}</div>${M.demo ? `<div class="told" role="status">Now you can jump to any question you want.</div>` : `<p class="less">${M.instant ? "Green is right. Red is wrong. Dark is blank." : M.prac ? "White is answered. Dark is blank." : "White is answered. Crossed out is locked."}</p><div class="two"><button class="btn q" data-mk="end">Submit</button><button class="btn" data-mk="to" data-i="${M.i}">Carry on</button></div>`}</div>`;
 };
-V.mend = () => { const b = M.map.filter((x) => x.a == null).length; return `<div class="v s-end"><div class="hud"><span></span>${mclk()}</div>${bl("card", "d", `<h2>Finish the ${M.prac ? "practice" : "mock"}?</h2><p style="margin-top:12px;font-size:19px">${b ? `${few(b, "question")} still blank.` : "Every question is answered."} ${M.prac ? "You see your result and every answer next." : "You can't come back in after this."}</p>`, `style="flex:1;justify-content:center"`)}${M.prac ? `<button class="again" data-mk="later">${b < M.map.length ? "Stop here and finish it later" : "Leave without answering"}</button>` : ""}<div class="two"><button class="btn q" data-mk="finish">Finish</button><button class="btn" data-mk="to" data-i="${M.i}">Carry on</button></div></div>`; };
+V.mend = () => { const b = M.map.filter((x) => x.a == null).length; return `<div class="v s-end"><div class="hud"><span></span>${mclk()}</div>${bl("card", "d", `<h2>Submit the ${M.prac ? "practice" : "mock"}?</h2><p style="margin-top:12px;font-size:19px">${b ? `${few(b, "question")} still blank.` : "Every question is answered."} ${M.prac ? "You see your result and every answer next." : "You can't come back in after this."}</p>`, `style="flex:1;justify-content:center"`)}${M.prac ? `<button class="again" data-mk="later">${b < M.map.length ? "Stop here and finish it later" : "Leave without answering"}</button>` : ""}<div class="two"><button class="btn q" data-mk="finish">Submit</button><button class="btn" data-mk="to" data-i="${M.i}">Carry on</button></div></div>`; };
 V.mdone = (s) => { const m = mockOf(s.mock); return `<div class="v s-end">${bl("card", "u", `<h2 style="font-size:52px;letter-spacing:-.045em">Handed in</h2><p style="margin-top:12px;font-size:19px">${m?.results ? `Your result and the ranking open ${at(m.results, 1)}.` : "Your result and the ranking open here soon. We tell you on WhatsApp."}</p>`, `style="flex:1;justify-content:center"`)}<button class="btn" data-go="mocks">Done</button></div>`; };
 const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
 V.mres = (s) => {
@@ -418,10 +425,21 @@ function pages(R) {
 }
 V.mrep = (s) => { const P = pages(s.rep), i = Math.min(s.pg, P.length - 1), [k, c, h, pic, foot, extra = ""] = P[i] ?? ["none", "d", "Nothing to report yet", "", ""], last = i >= P.length - 1; return `<div class="v s-rep"><div class="hud">${rnd("mres", "x")}<div class="stp">${P.map((_, j) => `<b class="${j <= i ? "on" : ""}"></b>`).join("")}</div></div>${bl("card", `${c} story p-${k}`, `<h2>${h}</h2><div class="pic">${pic}</div>${foot ? `<p class="ft_">${foot}</p>` : ""}${extra}`)}<div class="two ft"><button class="btn q" data-mk="pg" data-i="${i - 1}" ${i ? "" : "disabled"}>Back</button>${last ? (s.rep.qs.length ? `<button class="btn" data-mk="all">Every answer</button>` : `<button class="btn" data-go="mres">Done</button>`) : `<button class="btn" data-mk="pg" data-i="${i + 1}">Next</button>`}</div></div>`; };
 const kindOf = (x) => (x.me == null ? "b" : x.me === x.a ? "r" : "w"), picked_ = () => st.rep.qs.map((x, i) => [x, i]).filter(([x]) => st.show == "all" || kindOf(x) == st.show);
-V.mall = (s) => { const q = s.rep.qs, home_ = s.rep.prac ? "done" : "mres", n = (k) => q.filter((x) => kindOf(x) == k).length, by = [...new Set(q.map((x) => x.s))], L_ = picked_(); return `<div class="v s-all"><div class="hud">${rnd(home_)}<b style="font-size:18px">${esc(s.rep.title)}</b></div><h1 class="title">Every answer</h1>${seg("show", [["w", `${n("w")} wrong`], ["b", `${n("b")} blank`], ["r", `${n("r")} right`], ["all", "All"]], s.show, "four")}<div class="tops">${by.map((k) => { const z = L_.filter(([x]) => x.s == k); return z.length ? `<h3>${SECS[k]}</h3><div class="cells">${z.map(([x, i]) => `<button class="k-${kindOf(x)}" data-mk="q" data-i="${i}" aria-label="Question ${i + 1}, ${{ r: "right", w: "wrong", b: "blank" }[kindOf(x)]}">${i + 1}</button>`).join("")}</div>` : ""; }).join("") || `<p class="mu" style="padding:12px 4px">Nothing here.</p>`}</div><p class="less">Tap a number to see the question, the right answer and why.</p></div>`; };
+V.mall = (s) => { const q = s.rep.qs, home_ = s.rep.prac ? "done" : "mres", n = (k) => q.filter((x) => kindOf(x) == k).length, by = [...new Set(q.map((x) => x.s))], L_ = picked_(); return `<div class="v s-all"><div class="hud">${rnd(home_)}<b style="font-size:18px">${esc(s.rep.title)}</b></div><h1 class="title">Every answer</h1>${seg("show", [["all", "All"], ["w", `${n("w")} wrong`], ["b", `${n("b")} blank`], ["r", `${n("r")} right`]], s.show, "four")}<div class="tops">${by.map((k) => { const z = L_.filter(([x]) => x.s == k); return z.length ? `<h3>${SECS[k]}</h3><div class="cells">${z.map(([x, i]) => `<button class="k-${kindOf(x)}" data-mk="q" data-i="${i}" aria-label="Question ${i + 1}, ${{ r: "right", w: "wrong", b: "blank" }[kindOf(x)]}">${i + 1}</button>`).join("")}</div>` : ""; }).join("") || `<p class="mu" style="padding:12px 4px">Nothing here.</p>`}</div><p class="less">Tap a number to see the question, the right answer and why.</p></div>`; };
+/** A question with its right answer and how to get there. */
+const sheet = (x, { me, l, top, meta, foot, why_, tint }) => {
+  const k = me == null ? "b" : me === x.a ? "r" : "w", z = x.q.length + (x.p?.length ?? 0), f = z < 70 ? 28 : z < 130 ? 24 : z < 220 ? 20 : z < 340 ? 17 : 16, A = "ABCDE", right = bl("o" + x.a, "g", `<small>${k == "r" ? "You chose" : "It is"} ${A[x.a]}</small><span>${esc(x.o[x.a])}</span>`);
+  return `<div class="v s-play s-mq"><div class="hud">${top}</div><div class="rw mu">${meta}</div>${bl("card", `${tint} qc sh`, `${x.p ? `<p class="qt psg" style="--f:16px;color:#000!important">${esc(x.p)}</p>` : ""}<p class="qt" style="--f:${f}px">${esc(x.q)}</p>`)}<div class="two pr ${short(x) ? "" : "lg"}" style="--o:${word([x.o[me ?? x.a], x.o[x.a]]) > 9 ? 16 : 19}px">${k == "w" ? bl("o" + me, "r", `<small>You chose ${A[me]}</small><span>${esc(x.o[me])}</span>`) : k == "b" ? bl("ob", "d", `<small>${l ? "Locked" : "You left it"}</small><span>Blank</span>`) : ""}${right}</div>${bl("panel", "d ans", `<h2>${{ r: "Right, plus 1", w: "Wrong, minus half", b: "Blank, 0" }[k]}</h2><div class="ex">${why_}</div>`)}<div class="two ft">${foot}</div></div>`;
+};
+const flag_ = (x) => `<button class="flag" data-act="flag" ${x.told ? "disabled" : ""}>${x.told ? "Thank you. We will check it." : "Something is wrong here"}</button>`;
 V.mq = (s) => {
-  const i = s.qi, x = s.rep.qs[i], k = kindOf(x), L_ = picked_().map((y) => y[1]), j = L_.indexOf(i), z = x.q.length + (x.p?.length ?? 0), f = z < 70 ? 28 : z < 130 ? 24 : z < 220 ? 20 : z < 340 ? 17 : 16, A = "ABCDE", sm = short(x), go = (n, t, q) => `<button class="btn ${q}" data-mk="q" data-i="${n}" ${n == null ? "disabled" : ""}>${t}</button>`, right = bl("o" + x.a, "g", `<small>${k == "r" ? "You chose" : "It is"} ${A[x.a]}</small><span>${esc(x.o[x.a])}</span>`);
-  return `<div class="v s-play s-mq"><div class="hud">${rnd(BACK.mq)}<b style="font-size:18px">Question ${i + 1}</b></div><div class="rw mu"><span>${cap(nameOf(x.k))}</span><span>${s.rep.prac || s.rep.mine.online ? inMin(x.ms) : ""}</span></div>${bl("card", "u qc sh", `${x.p ? `<p class="qt psg" style="--f:16px;color:#000!important">${esc(x.p)}</p>` : ""}<p class="qt" style="--f:${f}px">${esc(x.q)}</p>`)}<div class="two pr ${sm ? "" : "lg"}" style="--o:${word([x.o[x.me ?? x.a], x.o[x.a]]) > 9 ? 16 : 19}px">${k == "w" ? bl("o" + x.me, "r", `<small>You chose ${A[x.me]}</small><span>${esc(x.o[x.me])}</span>`) : k == "b" ? bl("ob", "d", `<small>${x.l ? "Locked" : "You left it"}</small><span>Blank</span>`) : ""}${right}</div>${bl("panel", "d ans", `<h2>${{ r: "Right, plus 1", w: "Wrong, minus half", b: "Blank, 0" }[k]}</h2><div class="ex">${s.rep.prac ? `${why(x)}<button class="flag" data-act="flag" ${x.told ? "disabled" : ""}>${x.told ? "Thank you. We will check it." : "Something is wrong here"}</button>` : esc(x.x || "No explanation for this one yet.").replace(/\n/g, "<br>")}</div>`)}<div class="two ft">${go(L_[j - 1], "Back", "q")}${go(L_[j + 1], "Next", "")}</div></div>`;
+  const i = s.qi, x = s.rep.qs[i], L_ = picked_().map((y) => y[1]), j = L_.indexOf(i), go = (n, t, q) => `<button class="btn ${q}" data-mk="q" data-i="${n}" ${n == null ? "disabled" : ""}>${t}</button>`;
+  return sheet(x, { me: x.me, l: x.l, tint: "u", top: `${rnd(BACK.mq)}<b style="font-size:18px">Question ${i + 1}</b>`, meta: `<span>${cap(nameOf(x.k))}</span><span>${s.rep.prac || s.rep.mine.online ? inMin(x.ms) : ""}</span>`, why_: s.rep.prac ? why(x) + flag_(x) : x.x ? why(x) : "No explanation for this one yet.", foot: go(L_[j - 1], "Back", "q") + go(L_[j + 1], "Next", "") });
+};
+/** Instant result: the same question right after it was answered. */
+const seen = () => {
+  const i = M.i, x = M.qs[i], n = M.map.length, end = i + 1 == n;
+  return sheet(x, { me: M.map[i].a, tint: "d", top: who_() + mclk(), meta: `<span>${cap(nameOf(x.k))}</span><span>Clock stopped</span>`, why_: why(x) + flag_(x), foot: `<button class="btn q" data-mk="to" data-i="${i - 1}" ${i ? "" : "disabled"}>Back</button><button class="btn" data-mk="${end ? "map" : "to"}" data-i="${i + 1}">${end ? "All questions" : "Next"}</button>` });
 };
 
 /* ---- talking to the server ---- */
@@ -451,7 +469,7 @@ async function openQ(i, btn) {
   if (M?.prac) return goTo(i, btn); if (!M || busy) return; if (M.qs[i]) { M.i = i; show("mock", 340); return save(i).catch(trouble); }
   busy = true; btn?.classList.add("wait"); try { const r = await save(i); if (!M) return; M.qs[i] = r.q; M.i = i; busy = false; if (inRoom()) show("mock", 340); } catch (e) { trouble(e); } finally { busy = false; btn?.classList.remove("wait"); }
 }
-function choosePick(i) { const x = M.map[M.i]; if (x.l) return; x.a = x.a == i ? null : i; if (M.demo) return same(); if (M.prac) lap(); M.wait.set(M.i, x.a); same(); save().catch(trouble); }
+function choosePick(i) { const x = M.map[M.i]; if (x.l) return; if (M.instant) return check(i); x.a = x.a == i ? null : i; if (M.demo) return same(); if (M.prac) lap(); M.wait.set(M.i, x.a); same(); save().catch(trouble); }
 /** Time over, or the student pressed finish. */
 async function closeRoom() {
   if (!M || M.closing) return; if (M.demo) return endDemo(); if (M.prac) return handIn(); M.closing = true; const id = M.id; st.mock = id; live.lastElementChild.style.pointerEvents = "none";
@@ -489,7 +507,7 @@ function check() {
 const no = (e) => { if (!watched()) return; e.preventDefault(); if (["copy", "cut"].includes(e.type)) saw("copy"); }, NOTE = (e) => { if (!watched()) return; const k = e.key.toLowerCase(), c = e.ctrlKey || e.metaKey; if (k == "printscreen" || (c && k == "p") || (e.metaKey && e.shiftKey && "345".includes(k))) saw("print"); if (k == "f12" || (c && "cxpsaufg".includes(k)) || k == "printscreen") { if (c && "cx".includes(k)) saw("copy"); e.preventDefault(); e.stopPropagation(); } };
 let beat = null, wake = null;
 const awake = () => navigator.wakeLock?.request("screen").then((w) => (wake = w)).catch(() => {});
-function guard(on_) { document.body.classList.toggle("room", on_); clearInterval(beat); wake?.release?.().catch(() => {}); wake = null; away = null; if (!on_) return; if (!M.demo) awake(); let n = 0; beat = setInterval(() => { if (!M) return; n++; const e = $(".clk", live.lastElementChild), t = mmss(tl()); if (e) { const b = $("b", e); if (b.textContent != t) b.textContent = t; e.classList.toggle("low", low_()); } if (!tl()) return closeRoom(); if (n % 80 == 0 && !M.demo && !M.prac && !M.wait.size) line_(() => call("mock_save", { mock: M.id })).then((r) => { tune(r?.left); note(false); }).catch((x) => (x?.code == "offline" ? note(true) : trouble(x))); }, 250); }
+function guard(on_) { document.body.classList.toggle("room", on_); clearInterval(beat); wake?.release?.().catch(() => {}); wake = null; away = null; if (!on_) return; if (!M.demo) awake(); let n = 0; beat = setInterval(() => { if (!M) return; n++; rest(); const e = $(".clk", live.lastElementChild), t = mmss(tl()); if (e) { const b = $("b", e); if (b.textContent != t) b.textContent = t; e.classList.toggle("low", low_()); } if (!tl()) return closeRoom(); if (n % 80 == 0 && !M.demo && !M.prac && !M.wait.size) line_(() => call("mock_save", { mock: M.id })).then((r) => { tune(r?.left); note(false); }).catch((x) => (x?.code == "offline" ? note(true) : trouble(x))); }, 250); }
 for (const t of ["copy", "cut", "contextmenu", "selectstart", "dragstart", "beforeprint"]) document.addEventListener(t, no, true);
 addEventListener("keydown", NOTE, true); addEventListener("blur", () => gone("blur")); addEventListener("focus", () => { if (!document.hidden) back(); });
 document.addEventListener("visibilitychange", () => (document.hidden ? gone("hidden") : (back(), M && awake()))); addEventListener("pagehide", () => gone("hidden")); addEventListener("resize", () => setTimeout(check, 300)); document.addEventListener("fullscreenchange", () => setTimeout(check, 1600));
@@ -515,7 +533,7 @@ live.addEventListener("click", (e) => {
 /* ---- a practice set ----
    The same room as a mock. The clock waits while the page is closed, and the set can be finished later. */
 function enterSet(x) {
-  M = { prac: true, id: x.id, i: x.i, secs: x.secs, map: x.map, qs: {}, pages: {}, end: Date.now() + x.left, at: Date.now(), wait: new Map(), off: false }; put(x);
+  M = { prac: true, instant: x.instant, id: x.id, i: x.i, secs: x.secs, map: x.map, qs: {}, pages: {}, end: Date.now() + x.left, at: Date.now(), wait: new Map(), off: false }; put(x);
   guard(true); show("mock", 600); near_(x.i);
 }
 const put = (r) => { M.pages[r.from] = Promise.resolve(); r.qs.forEach((q, j) => (M.qs[r.from + j] = { ...q, p: null })); };
@@ -530,7 +548,19 @@ function lap() { const n = Date.now(), x = M.map[M.i]; if (scr == "mock" && M.ho
 async function goTo(i, btn) {
   const m = M; lap(); m.want = i;
   if (!m.qs[i]) { btn?.classList.add("wait"); try { await page_(i); } catch (e) { if (M == m && m.want == i) trouble(e); return; } finally { btn?.classList.remove("wait"); } if (M != m || m.want != i || !inRoom()) return; }
-  m.i = i; m.at = Date.now(); show("mock", 340); near_(i);
+  m.i = i; m.at = Date.now(); show("mock", 340); rest(); near_(i);
+}
+/** Instant result: the clock waits while an answer is on the screen. */
+function rest() {
+  if (!M?.prac || document.hidden) return; const still = M.instant && scr == "mock" && (M.asking === M.i || M.qs[M.i].a != null);
+  if (still) M.hold ??= tl(); else if (M.hold != null) { M.end = Date.now() + M.hold; M.hold = null; M.at = Date.now(); }
+}
+/** Instant result: sends one answer and shows what was right. The first answer stays. */
+async function check(pick) {
+  const m = M, i = m.i, x = m.map[i], q = m.qs[i]; if (m.asking != null || x.a != null) return;
+  lap(); m.asking = i; x.a = pick; rest(); same();
+  try { const r = await call("check", { set: m.id, i, pick, ms: Math.round(x.ms ?? 0), used: used(m), cur: i }, 2); x.a = r.pick; x.c = r.a; Object.assign(q, { a: r.a, x: r.x, k: r.topic }); } catch (e) { x.a = null; if (M == m) { m.asking = null; if (inRoom()) same(); trouble(e); } return; }
+  m.asking = null; if (M != m || m.closing) return; if (scr == "mock" && m.i == i) { show("mock", 420); rest(); } else if (scr == "mmap") same();
 }
 /** Sends waiting answers one after another. They are tried again until they arrive. */
 const store = () => line_(async () => {
@@ -559,7 +589,7 @@ async function leaveSet(btn) {
   me.open = { id: m.id, n: m.map.length, done: m.map.filter((x) => x.a != null).length }; quit(); show("practice"); refresh();
 }
 /* the clock waits while the phone is locked or another app is open */
-document.addEventListener("visibilitychange", () => { if (!M?.prac || M.closing) return; if (document.hidden) { lap(); M.hold = tl(); try { navigator.sendBeacon(API, JSON.stringify({ a: "save", t: token, set: M.id, used: used(), cur: M.i })); } catch {} } else if (M.hold != null) { M.end = Date.now() + M.hold; M.hold = null; M.at = Date.now(); } });
+document.addEventListener("visibilitychange", () => { if (!M?.prac || M.closing) return; if (document.hidden) { lap(); M.hold = tl(); try { navigator.sendBeacon(API, JSON.stringify({ a: "save", t: token, set: M.id, used: used(), cur: M.i })); } catch {} } else { M.at = Date.now(); rest(); } });
 /** Gets the right answers and reasons: this question, and the next ones in the list. */
 async function explain(i) {
   const R_ = st.rep, L_ = picked_().map((y) => y[1]), j = L_.indexOf(i), is = [i, ...(j < 0 ? [] : [...L_.slice(j + 1, j + 7), ...L_.slice(Math.max(0, j - 2), j)])].filter((k) => !R_.qs[k].q); if (!is.length) return;
