@@ -11,7 +11,7 @@
   async function call(a, b = {}) { let r; try { r = await (await fetch(API, { method: "POST", body: JSON.stringify({ a, t: key, ...b }) })).json(); } catch { throw new Error("offline"); } if (r.error) throw new Error(r.error); return r; }
   const forget = () => { try { localStorage.removeItem("ssp-team"); } catch {} key = data = D.all = D.one = D.id = D.text = D.seen = null; draw(); };
   const programs = (p, online) => (p.length ? kinds(p, online).map((x) => NAMES[x]).join(", ") : "Nothing open");
-  const message = (c) => `Hi ${c.name.split(" ")[0]}, your Super Shiny practice website is open.\n\n${SITE}\n\nSign in with this WhatsApp number and the code ${c.code}. It works on two devices, so please keep it to yourself.`;
+  const message = (c) => `Hi ${c.name.split(" ")[0]}, your Super Shiny practice website is open.\n\n${SITE}\n\nSign in with this WhatsApp number and the code ${c.code}. It works on two devices, so please keep it to yourself.${c.group ? `\n\nJoin our WhatsApp group too:\n${c.group}` : ""}`;
   const codeBlock = (phone) => { const c = codes[phone]; return c ? `<div class="big">${c.code.slice(0, 3)} ${c.code.slice(3)}</div><p class="mu">Shown only now. Making a new code stops this one.</p><a class="go g" target="_blank" rel="noopener noreferrer" href="https://wa.me/88${phone}?text=${encodeURIComponent(message(c))}">Open WhatsApp with the message</a>` : ""; };
 
   /* The same sum as on the enrol form: nothing off when the code needs the mocks (or all three) and they were not chosen. */
